@@ -1,0 +1,226 @@
+from pathlib import Path
+import fitz
+from paddleocr import PaddleOCR
+
+
+# ============================================================
+# PRAAMAAN AI - OCR ENGINE
+# PDF -> 300 DPI IMAGE -> PADDLEOCR -> TXT
+# ============================================================
+
+
+# ------------------------------------------------------------
+# PROJECT PATHS
+# ------------------------------------------------------------
+
+BASE_DIR = Path(__file__).resolve().parent
+
+INPUT_DIR = BASE_DIR / "input"
+OUTPUT_DIR = BASE_DIR / "output"
+
+INPUT_DIR.mkdir(exist_ok=True)
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+
+# ------------------------------------------------------------
+# FIND PDF
+# ------------------------------------------------------------
+
+pdf_files = list(INPUT_DIR.glob("*.pdf"))
+
+if not pdf_files:
+    print("ERROR: No PDF found inside input folder.")
+    print(f"Expected location: {INPUT_DIR}")
+    raise SystemExit(1)
+
+pdf_path = pdf_files[0]
+
+
+# ------------------------------------------------------------
+# START
+# ------------------------------------------------------------
+
+print("=" * 70)
+print("PRAAMAAN AI - OCR ENGINE")
+print("=" * 70)
+
+print(f"Input PDF: {pdf_path.name}")
+
+
+# ------------------------------------------------------------
+# INITIALIZE PADDLEOCR
+# ------------------------------------------------------------
+
+print("\nInitializing PaddleOCR...")
+
+ocr = PaddleOCR(
+    use_angle_cls=True,
+    lang="en"
+)
+
+print("PaddleOCR initialized successfully.")
+
+
+# ------------------------------------------------------------
+# OPEN PDF
+# ------------------------------------------------------------
+
+print("\nOpening PDF...")
+
+doc = fitz.open(pdf_path)
+
+total_pages = len(doc)
+
+print(f"Total pages: {total_pages}")
+
+
+# ------------------------------------------------------------
+# STORE ALL TEXT
+# ------------------------------------------------------------
+
+all_text = []
+
+
+# ------------------------------------------------------------
+# PROCESS EACH PAGE
+# ------------------------------------------------------------
+
+for page_num, page in enumerate(doc):
+
+    print("\n" + "-" * 70)
+
+    print(
+        f"Processing page "
+        f"{page_num + 1}/{total_pages}"
+    )
+
+    print("-" * 70)
+
+
+    # --------------------------------------------------------
+    # CONVERT PDF PAGE TO 300 DPI IMAGE
+    # --------------------------------------------------------
+
+    pix = page.get_pixmap(
+        dpi=300,
+        alpha=False
+    )
+
+
+    # Temporary image path
+    image_path = (
+        OUTPUT_DIR /
+        f"_page_{page_num + 1}.png"
+    )
+
+
+    pix.save(image_path)
+
+    print(
+        f"Page image created: "
+        f"{image_path.name}"
+    )
+
+
+    # --------------------------------------------------------
+    # RUN OCR
+    # --------------------------------------------------------
+
+    print("Running OCR...")
+
+    result = ocr.ocr(
+        str(image_path),
+        cls=True
+    )
+
+
+    # --------------------------------------------------------
+    # EXTRACT TEXT
+    # --------------------------------------------------------
+
+    page_text_count = 0
+
+
+    if result and result[0]:
+
+        for line in result[0]:
+
+            text = line[1][0]
+
+            if text and text.strip():
+
+                all_text.append(
+                    text.strip()
+                )
+
+                page_text_count += 1
+
+
+    print(
+        f"Text lines extracted: "
+        f"{page_text_count}"
+    )
+
+
+    # --------------------------------------------------------
+    # PAGE SEPARATOR
+    # --------------------------------------------------------
+
+    all_text.append("")
+
+
+    # --------------------------------------------------------
+    # DELETE TEMP IMAGE
+    # --------------------------------------------------------
+
+    image_path.unlink(
+        missing_ok=True
+    )
+
+
+# ------------------------------------------------------------
+# CLOSE PDF
+# ------------------------------------------------------------
+
+doc.close()
+
+
+# ------------------------------------------------------------
+# OUTPUT FILE
+# ------------------------------------------------------------
+
+output_file = (
+    OUTPUT_DIR /
+    f"{pdf_path.stem}.txt"
+)
+
+
+# ------------------------------------------------------------
+# WRITE TEXT
+# ------------------------------------------------------------
+
+with open(
+    output_file,
+    "w",
+    encoding="utf-8"
+) as f:
+
+    f.write(
+        "\n".join(all_text)
+    )
+
+
+# ------------------------------------------------------------
+# DONE
+# ------------------------------------------------------------
+
+print("\n")
+print("=" * 70)
+print("OCR COMPLETED SUCCESSFULLY")
+print("=" * 70)
+
+print(f"PDF      : {pdf_path.name}")
+print(f"Pages    : {total_pages}")
+print(f"Output   : {output_file}")
+
+print("=" * 70)

@@ -1,0 +1,24 @@
+#Python 3.10.11
+py -3.10 -m venv venv310                        
+.\venv310\Scripts\Activate.ps1
+python -c "import sys; print(sys.executable)"
+
+# Pip Upgrade
+python -m pip install --upgrade pip
+
+# PaddlePaddle==2.6.2
+python -m pip install paddlepaddle==2.6.2
+python -c "import paddle; print('Paddle:', paddle.__version__)"
+
+# PaddleOCR==2.10.0
+python -m pip install "paddleocr==2.10.0"
+python -c "import paddleocr; print('PaddleOCR:', paddleocr.__version__)"
+
+# PyMuPDF==1.28.2
+python -m pip install PyMuPDF
+
+# Pillow
+python -m pip install Pillow
+
+# Verify EVERYTHING
+python -c "import paddle; import paddleocr; import fitz; from PIL import Image; print('Paddle:', paddle.__version__); print('PaddleOCR:', paddleocr.__version__); print('PyMuPDF:', fitz.version[0]); print('Pillow: OK')"
