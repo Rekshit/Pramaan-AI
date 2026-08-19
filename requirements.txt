@@ -20,5 +20,8 @@ python -m pip install PyMuPDF
 # Pillow
 python -m pip install Pillow
 
+# FastAPI backend
+python -m pip install fastapi uvicorn python-multipart
+
 # Verify EVERYTHING
 python -c "import paddle; import paddleocr; import fitz; from PIL import Image; print('Paddle:', paddle.__version__); print('PaddleOCR:', paddleocr.__version__); print('PyMuPDF:', fitz.version[0]); print('Pillow: OK')"

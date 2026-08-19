@@ -207,15 +207,6 @@ analyzeButton.addEventListener(
 
         formData.append(
 
-            "contract_type",
-
-            selectedContractType
-
-        );
-
-
-        formData.append(
-
             "file",
 
             file
@@ -250,7 +241,7 @@ loadingSection.style.display="block";
             const response =
                 await fetch(
 
-                    API_URL + "/analyze",
+                    API_URL + "/upload",
 
                     {
 
@@ -287,15 +278,11 @@ loadingSection.style.display="block";
             }
 
 
-            // Display results
-
-            displayResults(
-                data
-            );
-
-
             statusText.textContent =
-                "Analysis completed successfully.";
+                "OCR completed. TXT generated: " + data.text_file;
+
+            loadingSection.style.display =
+                "none";
 
 
         }
