@@ -4,880 +4,3432 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Pramaan AI | Smart Contract Analyzer</title>
+    <title>Pramaan AI — Understand Your Contract</title>
 
-    <!-- Google Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta
+        name="description"
+        content="Pramaan AI helps you understand complex legal contracts using AI-powered document analysis."
+    >
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
+    <style>
 
-    <!-- CSS File -->
-    <link rel="stylesheet" href="style.css">
+        /* =========================================================
+           RESET
+        ========================================================= */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family:
+                Inter,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                Arial,
+                sans-serif;
+
+            background: #f7f9fc;
+            color: #111827;
+            line-height: 1.6;
+        }
+
+        button,
+        input {
+            font-family: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+
+        /* =========================================================
+           VARIABLES
+        ========================================================= */
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #eff6ff;
+
+            --text: #111827;
+            --muted: #64748b;
+
+            --border: #e2e8f0;
+            --background: #f7f9fc;
+            --white: #ffffff;
+
+            --green: #16a34a;
+            --green-light: #f0fdf4;
+
+            --orange: #f59e0b;
+            --orange-light: #fffbeb;
+
+            --red: #dc2626;
+            --red-light: #fef2f2;
+
+            --shadow:
+                0 10px 35px rgba(15, 23, 42, 0.07);
+
+            --shadow-large:
+                0 25px 70px rgba(15, 23, 42, 0.12);
+
+            --radius: 18px;
+        }
+
+
+        /* =========================================================
+           NAVBAR
+        ========================================================= */
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+
+            height: 72px;
+
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(18px);
+
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .nav-container {
+            max-width: 1180px;
+            height: 100%;
+            margin: auto;
+            padding: 0 24px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 11px;
+
+            background: linear-gradient(
+                135deg,
+                #2563eb,
+                #4f46e5
+            );
+
+            color: white;
+
+            box-shadow:
+                0 7px 20px rgba(37, 99, 235, 0.25);
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .nav-links a {
+            font-size: 14px;
+            font-weight: 600;
+            color: #475569;
+
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .nav-button {
+            padding: 10px 18px;
+
+            border-radius: 10px;
+
+            color: white !important;
+            background: var(--primary);
+
+            transition: 0.2s;
+        }
+
+        .nav-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+
+        /* =========================================================
+           HERO
+        ========================================================= */
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+
+            padding: 90px 20px 80px;
+
+            background:
+                radial-gradient(
+                    circle at 15% 20%,
+                    rgba(37, 99, 235, 0.11),
+                    transparent 30%
+                ),
+                radial-gradient(
+                    circle at 85% 20%,
+                    rgba(79, 70, 229, 0.09),
+                    transparent 28%
+                ),
+                #f8fafc;
+        }
+
+        .hero-container {
+            max-width: 1050px;
+            margin: auto;
+            text-align: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+
+            padding: 7px 14px;
+
+            border-radius: 100px;
+
+            background: #eff6ff;
+            color: #2563eb;
+
+            border: 1px solid #dbeafe;
+
+            font-size: 13px;
+            font-weight: 700;
+
+            margin-bottom: 22px;
+        }
+
+        .pulse {
+            width: 7px;
+            height: 7px;
+
+            background: #22c55e;
+
+            border-radius: 50%;
+
+            box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.1);
+        }
+
+        .hero h1 {
+            max-width: 850px;
+            margin: auto;
+
+            font-size: clamp(42px, 6vw, 72px);
+
+            line-height: 1.05;
+            letter-spacing: -3px;
+
+            font-weight: 850;
+        }
+
+        .hero h1 span {
+            color: var(--primary);
+        }
+
+        .hero-description {
+            max-width: 670px;
+
+            margin: 25px auto 0;
+
+            color: var(--muted);
+
+            font-size: 18px;
+        }
+
+        .hero-stats {
+            margin-top: 35px;
+
+            display: flex;
+            justify-content: center;
+            gap: 35px;
+
+            color: #475569;
+
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .hero-stat {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .hero-stat-icon {
+            color: var(--green);
+            font-weight: 900;
+        }
+
+
+        /* =========================================================
+           MAIN
+        ========================================================= */
+
+        .main {
+            max-width: 1100px;
+            margin: auto;
+            padding: 0 20px 90px;
+        }
+
+
+        /* =========================================================
+           UPLOAD CARD
+        ========================================================= */
+
+        .upload-card {
+            margin-top: -25px;
+
+            position: relative;
+            z-index: 10;
+
+            background: white;
+
+            border: 1px solid var(--border);
+
+            border-radius: 24px;
+
+            box-shadow: var(--shadow-large);
+
+            padding: 30px;
+        }
+
+        .section-heading {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .section-heading h2 {
+            font-size: 27px;
+            letter-spacing: -0.7px;
+        }
+
+        .section-heading p {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+
+        /* =========================================================
+           DROP ZONE
+        ========================================================= */
+
+        .drop-zone {
+            min-height: 270px;
+
+            border: 2px dashed #cbd5e1;
+            border-radius: 18px;
+
+            background: #f8fafc;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            text-align: center;
+
+            transition: 0.25s;
+
+            padding: 30px;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--primary);
+            background: #f8fbff;
+        }
+
+        .upload-icon {
+            width: 65px;
+            height: 65px;
+
+            margin: auto auto 16px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 18px;
+
+            background: #eff6ff;
+            color: var(--primary);
+
+            font-size: 27px;
+        }
+
+        .drop-zone h3 {
+            font-size: 19px;
+            margin-bottom: 6px;
+        }
+
+        .drop-zone p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .browse-button {
+            margin-top: 18px;
+
+            border: none;
+
+            padding: 12px 23px;
+
+            border-radius: 10px;
+
+            color: white;
+            background: var(--primary);
+
+            font-weight: 700;
+
+            transition: 0.2s;
+        }
+
+        .browse-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .upload-options {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .option-label {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+
+        /* =========================================================
+           FILE STATUS
+        ========================================================= */
+
+        .file-status {
+            display: none;
+
+            margin-top: 18px;
+
+            padding: 15px 17px;
+
+            border-radius: 13px;
+
+            background: #f8fafc;
+            border: 1px solid var(--border);
+
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .file-status.show {
+            display: flex;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .file-icon {
+            width: 42px;
+            height: 42px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 10px;
+
+            background: #fee2e2;
+            color: #dc2626;
+
+            font-size: 18px;
+        }
+
+        .file-name {
+            font-size: 14px;
+            font-weight: 700;
+
+            max-width: 550px;
+
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-size {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .remove-file {
+            border: none;
+            background: transparent;
+
+            color: #94a3b8;
+
+            font-size: 20px;
+        }
+
+        .remove-file:hover {
+            color: var(--red);
+        }
+
+
+        /* =========================================================
+           ANALYZE BUTTON
+        ========================================================= */
+
+        .analyze-button {
+            width: 100%;
+
+            margin-top: 20px;
+
+            padding: 16px;
+
+            border: none;
+            border-radius: 12px;
+
+            background: linear-gradient(
+                135deg,
+                #2563eb,
+                #4f46e5
+            );
+
+            color: white;
+
+            font-size: 15px;
+            font-weight: 800;
+
+            box-shadow:
+                0 10px 25px rgba(37, 99, 235, 0.2);
+
+            transition: 0.2s;
+        }
+
+        .analyze-button:hover {
+            transform: translateY(-2px);
+
+            box-shadow:
+                0 14px 30px rgba(37, 99, 235, 0.27);
+        }
+
+        .analyze-button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+
+        /* =========================================================
+           PRIVACY
+        ========================================================= */
+
+        .privacy {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            gap: 7px;
+
+            margin-top: 14px;
+
+            color: #94a3b8;
+
+            font-size: 12px;
+        }
+
+
+        /* =========================================================
+           PROCESSING
+        ========================================================= */
+
+        .processing-section {
+            display: none;
+
+            margin-top: 25px;
+
+            padding: 30px;
+
+            background: white;
+
+            border-radius: 20px;
+
+            border: 1px solid var(--border);
+
+            box-shadow: var(--shadow);
+
+            text-align: center;
+        }
+
+        .processing-section.show {
+            display: block;
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+
+            margin: 0 auto 18px;
+
+            border-radius: 50%;
+
+            border: 4px solid #dbeafe;
+            border-top-color: var(--primary);
+
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .processing-section h3 {
+            font-size: 18px;
+        }
+
+        .processing-status {
+            margin-top: 6px;
+
+            color: var(--muted);
+
+            font-size: 13px;
+        }
+
+        .progress-wrapper {
+            max-width: 600px;
+
+            margin: 22px auto 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+
+            background: #e2e8f0;
+
+            border-radius: 100px;
+
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+
+            background: linear-gradient(
+                90deg,
+                #2563eb,
+                #4f46e5
+            );
+
+            border-radius: inherit;
+
+            transition: width 0.4s ease;
+        }
+
+        .progress-percent {
+            display: block;
+
+            margin-top: 8px;
+
+            font-size: 12px;
+            color: #64748b;
+        }
+
+
+        /* =========================================================
+           RESULTS
+        ========================================================= */
+
+        .results-section {
+            display: none;
+
+            margin-top: 45px;
+        }
+
+        .results-section.show {
+            display: block;
+            animation: fadeUp 0.5s ease;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-header {
+            display: flex;
+
+            justify-content: space-between;
+            align-items: center;
+
+            margin-bottom: 20px;
+        }
+
+        .results-header h2 {
+            font-size: 28px;
+            letter-spacing: -0.8px;
+        }
+
+        .analyzed-badge {
+            padding: 7px 12px;
+
+            border-radius: 100px;
+
+            background: var(--green-light);
+            color: var(--green);
+
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+
+        /* =========================================================
+           DASHBOARD
+        ========================================================= */
+
+        .dashboard {
+            display: grid;
+
+            grid-template-columns: 1fr 1fr;
+
+            gap: 18px;
+        }
+
+        .result-card {
+            background: white;
+
+            border: 1px solid var(--border);
+
+            border-radius: 18px;
+
+            padding: 23px;
+
+            box-shadow: var(--shadow);
+        }
+
+        .result-card.full {
+            grid-column: 1 / -1;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+
+            gap: 10px;
+
+            margin-bottom: 16px;
+        }
+
+        .card-title-icon {
+            width: 34px;
+            height: 34px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 9px;
+
+            background: var(--primary-light);
+
+            color: var(--primary);
+
+            font-size: 15px;
+        }
+
+        .card-title h3 {
+            font-size: 16px;
+        }
+
+        .summary-text {
+            color: #475569;
+
+            font-size: 14px;
+
+            line-height: 1.8;
+        }
+
+
+        /* =========================================================
+           RISK SCORE
+        ========================================================= */
+
+        .risk-layout {
+            display: flex;
+
+            align-items: center;
+
+            gap: 28px;
+        }
+
+        .risk-circle {
+            width: 125px;
+            height: 125px;
+
+            flex-shrink: 0;
+
+            border-radius: 50%;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background:
+                conic-gradient(
+                    var(--primary) 0deg,
+                    #e2e8f0 0deg
+                );
+
+            position: relative;
+        }
+
+        .risk-circle::after {
+            content: "";
+
+            position: absolute;
+
+            width: 95px;
+            height: 95px;
+
+            background: white;
+
+            border-radius: 50%;
+        }
+
+        .risk-score-number {
+            position: relative;
+            z-index: 2;
+
+            font-size: 28px;
+            font-weight: 850;
+        }
+
+        .risk-description h4 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .risk-description p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+
+        /* =========================================================
+           LISTS
+        ========================================================= */
+
+        .result-list {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .result-item {
+            padding: 13px 14px;
+
+            border-radius: 11px;
+
+            background: #f8fafc;
+
+            border: 1px solid #eef2f7;
+
+            font-size: 13px;
+
+            color: #475569;
+        }
+
+        .risk-item {
+            border-left: 3px solid var(--red);
+        }
+
+        .obligation-item {
+            border-left: 3px solid var(--orange);
+        }
+
+        .empty-result {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+
+        /* =========================================================
+           ASK AI
+        ========================================================= */
+
+        .ask-section {
+            margin-top: 22px;
+
+            background: white;
+
+            border: 1px solid var(--border);
+
+            border-radius: 20px;
+
+            padding: 24px;
+
+            box-shadow: var(--shadow);
+        }
+
+        .ask-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            margin-bottom: 7px;
+        }
+
+        .ask-heading-icon {
+            width: 40px;
+            height: 40px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 11px;
+
+            background: #eef2ff;
+
+            color: #4f46e5;
+        }
+
+        .ask-heading h3 {
+            font-size: 18px;
+        }
+
+        .ask-subtitle {
+            color: var(--muted);
+            font-size: 13px;
+
+            margin-bottom: 18px;
+        }
+
+        .question-box {
+            display: flex;
+
+            gap: 10px;
+
+            padding: 7px;
+
+            border: 1px solid var(--border);
+
+            border-radius: 13px;
+
+            background: #f8fafc;
+        }
+
+        .question-input {
+            flex: 1;
+
+            border: none;
+            outline: none;
+
+            background: transparent;
+
+            padding: 10px;
+
+            font-size: 14px;
+        }
+
+        .voice-button,
+        .ask-button {
+            width: 42px;
+            height: 42px;
+
+            border: none;
+
+            border-radius: 10px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .voice-button {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .voice-button:hover {
+            background: #cbd5e1;
+        }
+
+        .voice-button.listening {
+            background: #fee2e2;
+            color: #dc2626;
+
+            animation: voicePulse 1s infinite;
+        }
+
+        @keyframes voicePulse {
+            50% {
+                box-shadow: 0 0 0 7px rgba(220, 38, 38, 0.1);
+            }
+        }
+
+        .ask-button {
+            background: var(--primary);
+            color: white;
+        }
+
+        .ask-button:hover {
+            background: var(--primary-dark);
+        }
+
+        .ai-answer {
+            display: none;
+
+            margin-top: 18px;
+
+            padding: 17px;
+
+            border-radius: 13px;
+
+            background: #f8fafc;
+
+            border: 1px solid var(--border);
+
+            font-size: 14px;
+
+            line-height: 1.8;
+
+            color: #334155;
+        }
+
+        .ai-answer.show {
+            display: block;
+        }
+
+
+        /* =========================================================
+           FEATURES
+        ========================================================= */
+
+        .features-section {
+            padding: 85px 20px;
+
+            background: white;
+        }
+
+        .features-container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .features-heading {
+            text-align: center;
+            max-width: 650px;
+
+            margin: auto auto 40px;
+        }
+
+        .features-heading h2 {
+            font-size: 32px;
+            letter-spacing: -1px;
+        }
+
+        .features-heading p {
+            margin-top: 8px;
+            color: var(--muted);
+        }
+
+        .features-grid {
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 18px;
+        }
+
+        .feature-card {
+            padding: 25px;
+
+            border: 1px solid var(--border);
+
+            border-radius: 18px;
+
+            transition: 0.25s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+
+            box-shadow: var(--shadow);
+        }
+
+        .feature-icon {
+            width: 45px;
+            height: 45px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 12px;
+
+            background: var(--primary-light);
+
+            color: var(--primary);
+
+            margin-bottom: 18px;
+
+            font-size: 20px;
+        }
+
+        .feature-card h3 {
+            font-size: 16px;
+            margin-bottom: 7px;
+        }
+
+        .feature-card p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+
+        /* =========================================================
+           HOW IT WORKS
+        ========================================================= */
+
+        .how-section {
+            padding: 80px 20px;
+
+            background: #f8fafc;
+        }
+
+        .how-container {
+            max-width: 1050px;
+            margin: auto;
+        }
+
+        .steps {
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 20px;
+
+            margin-top: 40px;
+        }
+
+        .step {
+            position: relative;
+
+            padding: 25px;
+
+            background: white;
+
+            border: 1px solid var(--border);
+
+            border-radius: 18px;
+        }
+
+        .step-number {
+            font-size: 12px;
+            font-weight: 800;
+
+            color: var(--primary);
+
+            margin-bottom: 15px;
+        }
+
+        .step h3 {
+            font-size: 17px;
+            margin-bottom: 7px;
+        }
+
+        .step p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+
+        /* =========================================================
+           FOOTER
+        ========================================================= */
+
+        footer {
+            background: #0f172a;
+
+            color: white;
+
+            padding: 40px 20px;
+        }
+
+        .footer-container {
+            max-width: 1100px;
+            margin: auto;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            gap: 20px;
+        }
+
+        .footer-logo {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .footer-logo span {
+            color: #60a5fa;
+        }
+
+        .footer-text {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+
+        /* =========================================================
+           TOAST
+        ========================================================= */
+
+        .toast {
+            position: fixed;
+
+            right: 22px;
+            bottom: 22px;
+
+            z-index: 5000;
+
+            max-width: 330px;
+
+            padding: 14px 18px;
+
+            border-radius: 12px;
+
+            background: #0f172a;
+            color: white;
+
+            font-size: 13px;
+
+            box-shadow: var(--shadow-large);
+
+            transform: translateY(100px);
+            opacity: 0;
+
+            transition: 0.3s;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            background: #991b1b;
+        }
+
+
+        /* =========================================================
+           RESPONSIVE
+        ========================================================= */
+
+        @media (max-width: 800px) {
+
+            .nav-links a:not(.nav-button) {
+                display: none;
+            }
+
+            .hero {
+                padding-top: 65px;
+            }
+
+            .hero h1 {
+                letter-spacing: -2px;
+            }
+
+            .hero-stats {
+                flex-wrap: wrap;
+                gap: 15px;
+            }
+
+            .upload-card {
+                padding: 20px;
+            }
+
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .result-card.full {
+                grid-column: auto;
+            }
+
+            .features-grid,
+            .steps {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-container {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+
+        @media (max-width: 520px) {
+
+            .navbar {
+                height: 64px;
+            }
+
+            .hero h1 {
+                font-size: 42px;
+            }
+
+            .hero-description {
+                font-size: 15px;
+            }
+
+            .upload-card {
+                border-radius: 18px;
+            }
+
+            .drop-zone {
+                min-height: 230px;
+                padding: 20px;
+            }
+
+            .risk-layout {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .results-header {
+                align-items: flex-start;
+                gap: 10px;
+                flex-direction: column;
+            }
+
+            .question-box {
+                gap: 5px;
+            }
+
+            .voice-button,
+            .ask-button {
+                flex-shrink: 0;
+            }
+
+            .file-status {
+                align-items: flex-start;
+            }
+
+            .file-name {
+                max-width: 180px;
+            }
+        }
+
+    </style>
 </head>
+
 
 <body>
 
-    <!-- ================= NAVBAR ================= -->
 
-    <nav class="navbar">
+<!-- =========================================================
+     NAVBAR
+========================================================= -->
 
+<header class="navbar">
 
-<!-- Pramaan AI logo: top-left -->
+    <div class="nav-container">
 
-<a href="#home" class="brand">
+        <a href="#" class="logo">
 
-    <div class="pramaan-logo">
+            <div class="logo-icon">
+                ⚖
+            </div>
 
-        <div class="logo-shield">
-            <span class="shield-check">✓</span>
-        </div>
-
-        <span class="ai-dot dot-top"></span>
-        <span class="ai-dot dot-bottom"></span>
-
-    </div>
-
-    <div class="brand-text">
-
-        <div class="brand-name">
             Pramaan<span>AI</span>
+
+        </a>
+
+
+        <nav class="nav-links">
+
+            <a href="#features">
+                Features
+            </a>
+
+            <a href="#how">
+                How It Works
+            </a>
+
+            <a href="#upload" class="nav-button">
+                Analyze Contract
+            </a>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+
+<!-- =========================================================
+     HERO
+========================================================= -->
+
+<section class="hero">
+
+    <div class="hero-container">
+
+        <div class="hero-badge">
+
+            <span class="pulse"></span>
+
+            AI-Powered Contract Intelligence
+
         </div>
 
-        <div class="brand-tagline">
-            SMART CONTRACT INTELLIGENCE
+
+        <h1>
+
+            Understand Your Contract
+
+            <span>Before You Sign.</span>
+
+        </h1>
+
+
+        <p class="hero-description">
+
+            Pramaan AI converts complex legal documents into
+            simple, actionable insights — helping you identify
+            risks, obligations and important clauses.
+
+        </p>
+
+
+        <div class="hero-stats">
+
+            <div class="hero-stat">
+
+                <span class="hero-stat-icon">✓</span>
+
+                Simple Language
+
+            </div>
+
+
+            <div class="hero-stat">
+
+                <span class="hero-stat-icon">✓</span>
+
+                AI Risk Detection
+
+            </div>
+
+
+            <div class="hero-stat">
+
+                <span class="hero-stat-icon">✓</span>
+
+                Secure Processing
+
+            </div>
+
         </div>
 
     </div>
 
-</a>
+</section>
 
 
-<!-- Navigation links: center -->
 
-<div class="nav-links">
+<!-- =========================================================
+     MAIN
+========================================================= -->
 
-    <a href="#home">Home</a>
+<main class="main">
 
-    <!-- <a href="#how">How It Works</a> -->
 
-    <a href="#features">Features</a>
+    <!-- =====================================================
+         UPLOAD
+    ===================================================== -->
 
-</div>
+    <section id="upload" class="upload-card">
 
+        <div class="section-heading">
 
-<!-- Button: top-right -->
+            <h2>
+                Analyze Your Contract
+            </h2>
 
-<a href="#upload" class="nav-cta">
-
-    Get Started
-
-</a>
-
-
-</nav>
-
-
-    <!-- ================= HERO SECTION ================= -->
-
-    <main id="home">
-
-        <section class="hero">
-
-            <div class="hero-content">
-
-                <div class="ai-badge">
-
-                    <span class="green-dot"></span>
-
-                    AI-POWERED LEGAL INTELLIGENCE
-
-                </div>
-
-
-                <h1>
-
-                    Understand Every Contract.
-
-                    <span>Identify Every Risk.</span>
-
-                </h1>
-
-
-                <p>
-
-                    Upload your legal contract and let Pramaan AI turn complex legal language into clear summaries, key obligations, and actionable risk insights.
-
-                </p>
-
-
-                <div class="hero-buttons">
-
-                    <a href="#upload" class="primary-btn">
-
-                        Analyze a Contract
-
-                        <span>→</span>
-
-                    </a>
-
-
-                    <a href="#how-it-works" class="secondary-btn">
-
-                        See How It Works
-
-                    </a>
-
-                </div>
-
-
-                <!-- Trust Information -->
-
-                <div class="trust-row">
-
-                    <div>
-
-                        <span>🔒</span>
-
-                        Secure Processing
-
-                    </div>
-
-
-                    <div>
-
-                        <span>⚡</span>
-
-                        Fast AI Analysis
-
-                    </div>
-
-
-                    <div>
-
-                        <span>📄</span>
-
-                        PDF Supported
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- Decorative AI Contract Card -->
-
-             <div class="hero-visual" id="analysis-preview"> 
-
-                <div class="glow-circle"></div>
-
-
-                <div class="contract-preview">
-
-                    <div class="preview-header">
-
-                        <div class="document-icon">
-
-                            📄
-
-                        </div> 
-
-
-                        <div>
-
-                            <h3>
-                                Employment Agreement
-                            </h3>
-
-                            <p>
-                                AI analysis completed
-                            </p>
-
-                        </div>
-
-
-                        <span class="completed">
-
-                            ✓
-
-                        </span>
-
-                    </div>
-
-
-                    <div class="preview-line long"></div>
-
-                    <div class="preview-line medium"></div>
-
-                    <div class="preview-line short"></div>
-
-
-                    <div class="risk-box">
-
-                        <div>
-
-                            <span class="risk-icon">
-
-                                ⚠
-
-                            </span>
-
-
-                            <div>
-
-                                <strong>
-                                    Risk Detected
-                                </strong>
-
-                                <p>
-                                    Automatic renewal clause
-                                </p>
-
-                            </div>
-
-                        </div>
-
-
-                        <span class="medium-risk">
-
-                            Medium
-
-                        </span>
-
-                    </div>
-
-
-                    <div class="score-box">
-
-                        <div>
-
-                            <p>
-                                Contract Risk Score
-                            </p>
-
-                            <h2>
-                                62
-                                <small>/100</small>
-                            </h2>
-
-                        </div>
-
-
-                        <div class="score-circle">
-
-                            62%
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- ================= UPLOAD SECTION ================= -->
-
-        <section class="upload-section" id="upload">
-
-            <div class="section-heading">
-
-                <span class="small-heading">
-
-                    START YOUR ANALYSIS
-
-                </span>
-
-
-                <h2>
-
-                    Upload Your Contract
-
-                </h2>
-
-
-                <p>
-
-                    Select the contract type and upload your PDF.
-                    Pramaan AI will analyze it and provide clear,
-                    easy-to-understand insights.
-
-                </p>
-
-            </div>
-
-
-            <div class="upload-card">
-
-
-                <!-- Contract Type -->
-
-                <div class="form-section">
-
-                    <h3>
-
-                        1. Select Contract Type
-
-                    </h3>
-
-
-                    <div class="contract-types" id="types">
-
-                        <button class="contract-option active">
-
-                            <span>💼</span>
-
-                            Employment
-
-                        </button>
-
-
-                        <button class="contract-option">
-
-                            <span>🏠</span>
-
-                            Rental / Lease
-
-                        </button>
-
-
-                        <button class="contract-option">
-
-                            <span>🔐</span>
-
-                            NDA
-
-                        </button>
-
-
-                        <button class="contract-option">
-
-                            <span>🤝</span>
-
-                            Service Agreement
-
-                        </button>
-
-
-                        <button class="contract-option">
-
-                            <span>📑</span>
-
-                            Other
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-
-                <!-- File Upload -->
-
-                <div class="form-section">
-
-                    <h3>
-
-                        2. Upload Contract
-
-                    </h3>
-
-
-                    <label class="upload-area">
-
-                        <input id="pdf" type="file" accept=".pdf"
-                               hidden>
-
-
-                        <div class="upload-icon">
-
-                            ↑
-
-                        </div>
-
-
-                        <h3>
-
-                            Drag and drop your contract here
-
-                        </h3>
-
-
-                        <p>
-
-                            or click to browse files
-
-                        </p>
-
-
-                        <span>
-
-                            PDF files only • Maximum size 20 MB
-
-                        </span>
-
-                    </label>
-
-                </div>
-
-
-                <!-- Privacy Message -->
-
-                <div class="privacy-box">
-
-                    <span>
-
-                        🔒
-
-                    </span>
-
-
-                    <p>
-
-                        Your document is securely processed and used
-                        only for contract analysis.
-
-                    </p>
-
-                </div>
-
-
-                <!-- Agreement -->
-
-                <label class="checkbox-row">
-
-                    <input id="agree" type="checkbox">
-
-                    <span>
-
-                        I understand that Pramaan AI provides
-                        informational analysis and is not a replacement
-                        for professional legal advice.
-
-                    </span>
-
-                </label>
-
-
-                <!-- Submit Button -->
-
-                
-<button class="analyze-btn" id="analyze" type="button">
-    Analyze Contract
-</button>
-
-                <p class="analysis-time">
-
-                    ⚡ Most contracts are analyzed within a few minutes
-
-                </p>
-
-            </div>
-
-        </section>
-
-        <div class="upload-feedback">
-
-    <div class="file-status-card">
-
-        <div class="file-icon">
-            📄
-        </div>
-
-        <div class="file-details">
-
-            <h4 id="filename">
-                No file selected
-            </h4>
-
-            <p id="status">
-                Select a PDF and start the analysis.
+            <p>
+                Upload a PDF or take a photo of your contract
             </p>
 
         </div>
 
-    </div>
 
-    <div class="progress-container">
+        <div
+            class="drop-zone"
+            id="dropZone"
+        >
 
-        <div class="progress-bar" id="progressBar"></div>
+            <div>
 
-    </div>
+                <div class="upload-icon">
+                    ↑
+                </div>
 
-    <canvas id="pdfPreview"></canvas>
+                <h3>
+                    Drop your contract here
+                </h3>
 
-</div>
-    
-<section id="loadingSection" class="loading-section">
+                <p>
+                    or choose a file from your device
+                </p>
 
-    <div class="loader"></div>
 
-    <h2>AI is analyzing your contract...</h2>
+                <button
+                    class="browse-button"
+                    id="browseButton"
+                    type="button"
+                >
+                    Choose Contract
+                </button>
 
-    <p id="loadingText">
 
-        Extracting text...
+                <div class="upload-options">
 
-    </p>
+                    <span class="option-label">
+                        PDF
+                    </span>
 
-</section>
+                    <span class="option-label">
+                        •
+                    </span>
 
-<section id="results" class="results-section">
+                    <span class="option-label">
+                        JPG
+                    </span>
 
-    <div class="summary-card">
+                    <span class="option-label">
+                        •
+                    </span>
 
-        <h2>Summary</h2>
+                    <span class="option-label">
+                        PNG
+                    </span>
 
-        <p id="summary"></p>
+                </div>
 
-    </div>
-
-    <div class="risk-card">
-
-        <h2>Risk Score</h2>
-
-        <div id="riskScore">
-
-            0
+            </div>
 
         </div>
 
-    </div>
 
-    <div class="obligation-card">
+        <!--
+            Normal file upload
+        -->
 
-        <h2>Obligations</h2>
+        <input
+            type="file"
+            id="fileInput"
+            accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+            hidden
+        >
 
-        <ul id="obligations"></ul>
 
-    </div>
+        <!--
+            Direct camera/photo upload.
 
-    <div class="risk-list-card">
+            On supported mobile browsers,
+            capture="environment" opens the rear camera.
+        -->
 
-        <h2>Detected Risks</h2>
+        <input
+            type="file"
+            id="cameraInput"
+            accept="image/*"
+            capture="environment"
+            hidden
+        >
 
-        <ul id="risks"></ul>
 
-    </div>
+        <div
+            class="file-status"
+            id="fileStatus"
+        >
 
-</section>
+            <div class="file-info">
 
-        <!-- ================= FEATURES ================= -->
+                <div class="file-icon">
+                    📄
+                </div>
 
-        <section class="features-section" id="features">
+                <div>
 
-            <div class="section-heading">
+                    <div
+                        class="file-name"
+                        id="fileName"
+                    >
+                    </div>
 
-                <span class="small-heading">
+                    <div
+                        class="file-size"
+                        id="fileSize"
+                    >
+                    </div>
 
-                    POWERFUL AI FEATURES
+                </div>
 
-                </span>
+            </div>
 
+
+            <button
+                class="remove-file"
+                id="removeFile"
+                type="button"
+                aria-label="Remove file"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <button
+            class="analyze-button"
+            id="analyzeButton"
+            disabled
+        >
+
+            Analyze Contract with AI →
+
+        </button>
+
+
+        <div class="privacy">
+
+            🔒 Your document is processed securely
+
+        </div>
+
+    </section>
+
+
+
+    <!-- =====================================================
+         PROCESSING
+    ===================================================== -->
+
+    <section
+        class="processing-section"
+        id="processingSection"
+    >
+
+        <div class="loader"></div>
+
+        <h3 id="processingTitle">
+            Processing your contract...
+        </h3>
+
+        <p
+            class="processing-status"
+            id="processingStatus"
+        >
+            Preparing document
+        </p>
+
+
+        <div class="progress-wrapper">
+
+            <div class="progress-bar">
+
+                <div
+                    class="progress-fill"
+                    id="progressFill"
+                ></div>
+
+            </div>
+
+            <span
+                class="progress-percent"
+                id="progressPercent"
+            >
+                0%
+            </span>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- =====================================================
+         RESULTS
+    ===================================================== -->
+
+    <section
+        class="results-section"
+        id="resultsSection"
+    >
+
+        <div class="results-header">
+
+            <div>
 
                 <h2>
-
-                    Everything You Need to Understand a Contract
-
+                    Contract Insights
                 </h2>
 
+            </div>
+
+            <div class="analyzed-badge">
+
+                ✓ Analysis Complete
+
+            </div>
+
+        </div>
+
+
+        <div class="dashboard">
+
+
+            <!-- SUMMARY -->
+
+            <div class="result-card full">
+
+                <div class="card-title">
+
+                    <div class="card-title-icon">
+                        ✦
+                    </div>
+
+                    <h3>
+                        AI Summary
+                    </h3>
+
+                </div>
+
+
+                <div
+                    class="summary-text"
+                    id="summary"
+                >
+
+                    Your contract summary will appear here.
+
+                </div>
+
+            </div>
+
+
+
+            <!-- RISK SCORE -->
+
+            <div class="result-card">
+
+                <div class="card-title">
+
+                    <div class="card-title-icon">
+                        !
+                    </div>
+
+                    <h3>
+                        Risk Assessment
+                    </h3>
+
+                </div>
+
+
+                <div class="risk-layout">
+
+                    <div
+                        class="risk-circle"
+                        id="riskCircle"
+                    >
+
+                        <span
+                            class="risk-score-number"
+                            id="riskScore"
+                        >
+                            --
+                        </span>
+
+                    </div>
+
+
+                    <div class="risk-description">
+
+                        <h4 id="riskLevel">
+                            Awaiting analysis
+                        </h4>
+
+                        <p>
+                            Overall risk detected in your contract.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- OBLIGATIONS -->
+
+            <div class="result-card">
+
+                <div class="card-title">
+
+                    <div class="card-title-icon">
+                        ✓
+                    </div>
+
+                    <h3>
+                        Your Obligations
+                    </h3>
+
+                </div>
+
+
+                <div
+                    class="result-list"
+                    id="obligations"
+                >
+
+                    <div class="empty-result">
+                        No obligations detected yet.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- RISKS -->
+
+            <div class="result-card full">
+
+                <div class="card-title">
+
+                    <div class="card-title-icon">
+                        ⚠
+                    </div>
+
+                    <h3>
+                        Important Risk Clauses
+                    </h3>
+
+                </div>
+
+
+                <div
+                    class="result-list"
+                    id="risks"
+                >
+
+                    <div class="empty-result">
+                        No risks detected yet.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+
+        <!-- =================================================
+             ASK PRAMAAN AI
+        ================================================= -->
+
+        <div class="ask-section">
+
+            <div class="ask-heading">
+
+                <div class="ask-heading-icon">
+                    ✦
+                </div>
+
+                <h3>
+                    Ask Pramaan AI
+                </h3>
+
+            </div>
+
+
+            <p class="ask-subtitle">
+
+                Ask anything about your contract in simple language.
+
+            </p>
+
+
+            <div class="question-box">
+
+                <input
+                    type="text"
+                    class="question-input"
+                    id="questionInput"
+                    placeholder="e.g. What happens if I cancel this contract?"
+                >
+
+
+                <button
+                    class="voice-button"
+                    id="voiceButton"
+                    title="Ask using voice"
+                    type="button"
+                >
+                    🎙
+                </button>
+
+
+                <button
+                    class="ask-button"
+                    id="askButton"
+                    title="Ask Pramaan AI"
+                    type="button"
+                >
+                    →
+                </button>
+
+            </div>
+
+
+            <div
+                class="ai-answer"
+                id="aiAnswer"
+            ></div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+
+<!-- =========================================================
+     FEATURES
+========================================================= -->
+
+<section
+    class="features-section"
+    id="features"
+>
+
+    <div class="features-container">
+
+        <div class="features-heading">
+
+            <h2>
+                Contract Intelligence Made Simple
+            </h2>
+
+            <p>
+                Powerful document analysis without complicated
+                legal terminology.
+            </p>
+
+        </div>
+
+
+        <div class="features-grid">
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">
+                    📄
+                </div>
+
+                <h3>
+                    Smart Document Reading
+                </h3>
 
                 <p>
-
-                    Pramaan AI helps you identify important information
-                    without reading every page of complex legal text.
-
+                    Extract information from scanned and
+                    digital contracts using OCR technology.
                 </p>
 
             </div>
 
 
-            <div class="features-grid">
+            <div class="feature-card">
 
-
-                <div class="feature-card">
-
-                    <div class="feature-icon purple">
-
-                        ✨
-
-                    </div>
-
-
-                    <h3>
-
-                        AI Executive Summary
-
-                    </h3>
-
-
-                    <p>
-
-                        Get a clear and simple explanation of
-                        your complete contract.
-
-                    </p>
-
+                <div class="feature-icon">
+                    ⚠
                 </div>
 
+                <h3>
+                    Risk Detection
+                </h3>
 
-                <div class="feature-card">
-
-                    <div class="feature-icon red">
-
-                        ⚠
-
-                    </div>
-
-
-                    <h3>
-
-                        Risk Detection
-
-                    </h3>
-
-
-                    <p>
-
-                        Identify automatic renewals, long notice
-                        periods, liability risks, and more.
-
-                    </p>
-
-                </div>
-
-
-                <div class="feature-card">
-
-                    <div class="feature-icon blue">
-
-                        📋
-
-                    </div>
-
-
-                    <h3>
-
-                        Key Clauses
-
-                    </h3>
-
-
-                    <p>
-
-                        View important clauses, obligations,
-                        deadlines, and contract conditions.
-
-                    </p>
-
-                </div>
-
-
-                <div class="feature-card">
-
-                    <div class="feature-icon green">
-
-                        💬
-
-                    </div>
-
-
-                    <h3>
-
-                        Ask Your Contract
-
-                    </h3>
-
-
-                    <p>
-
-                        Ask questions and receive answers based
-                        directly on your uploaded document.
-
-                    </p>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- ================= HOW IT WORKS ================= -->
-
-        <section class="how-section" id="how-it-works">
-
-            <div class="section-heading">
-
-                <span class="small-heading">
-
-                    SIMPLE AND FAST
-
-                </span>
-
-
-                <h2>
-
-                    How Pramaan AI Works
-
-                </h2>
+                <p>
+                    Identify potentially important or
+                    unfavorable clauses before signing.
+                </p>
 
             </div>
 
 
-            <div class="steps-container">
+            <div class="feature-card">
 
-
-                <div class="step">
-
-                    <div class="step-number">
-
-                        01
-
-                    </div>
-
-
-                    <h3>
-
-                        Upload Contract
-
-                    </h3>
-
-
-                    <p>
-
-                        Upload your legal contract in PDF format.
-
-                    </p>
-
+                <div class="feature-icon">
+                    💬
                 </div>
 
+                <h3>
+                    Ask Questions
+                </h3>
 
-                <div class="step-line"></div>
-
-
-                <div class="step">
-
-                    <div class="step-number">
-
-                        02
-
-                    </div>
-
-
-                    <h3>
-
-                        AI Processes Document
-
-                    </h3>
-
-
-                    <p>
-
-                        AI extracts text and identifies important clauses.
-
-                    </p>
-
-                </div>
-
-
-                <div class="step-line"></div>
-
-
-                <div class="step">
-
-                    <div class="step-number">
-
-                        03
-
-                    </div>
-
-
-                    <h3>
-
-                        Get Smart Insights
-
-                    </h3>
-
-
-                    <p>
-
-                        View summaries, risks, obligations, and AI answers.
-
-                    </p>
-
-                </div>
+                <p>
+                    Ask questions about your contract and
+                    receive simple AI-generated explanations.
+                </p>
 
             </div>
 
-        </section>
+
+            <div class="feature-card">
+
+                <div class="feature-icon">
+                    🎙
+                </div>
+
+                <h3>
+                    Voice Questions
+                </h3>
+
+                <p>
+                    Speak your question instead of typing it,
+                    making contract analysis easier for everyone.
+                </p>
+
+            </div>
 
 
-    </main>
+            <div class="feature-card">
+
+                <div class="feature-icon">
+                    📷
+                </div>
+
+                <h3>
+                    Capture Documents
+                </h3>
+
+                <p>
+                    Take a photo of a physical contract directly
+                    from your mobile device.
+                </p>
+
+            </div>
 
 
-    <!-- ================= FOOTER ================= -->
+            <div class="feature-card">
 
-  <footer>
+                <div class="feature-icon">
+                    🔒
+                </div>
 
+                <h3>
+                    Privacy Focused
+                </h3>
 
-<!-- Pramaan AI logo on the left -->
+                <p>
+                    Documents are processed for analysis without
+                    exposing your API credentials to the frontend.
+                </p>
 
-<div class="footer-brand">
-
-    <div class="pramaan-logo">
-
-        <div class="logo-shield">
-
-            <span class="shield-check">✓</span>
+            </div>
 
         </div>
 
-        <span class="ai-dot dot-top"></span>
+    </div>
 
-        <span class="ai-dot dot-bottom"></span>
+</section>
+
+
+
+<!-- =========================================================
+     HOW IT WORKS
+========================================================= -->
+
+<section
+    class="how-section"
+    id="how"
+>
+
+    <div class="how-container">
+
+        <div class="features-heading">
+
+            <h2>
+                How Pramaan AI Works
+            </h2>
+
+            <p>
+                From your document to understandable insights.
+            </p>
+
+        </div>
+
+
+        <div class="steps">
+
+
+            <div class="step">
+
+                <div class="step-number">
+                    STEP 01
+                </div>
+
+                <h3>
+                    Upload Contract
+                </h3>
+
+                <p>
+                    Upload a PDF or capture photos of your
+                    physical contract.
+                </p>
+
+            </div>
+
+
+            <div class="step">
+
+                <div class="step-number">
+                    STEP 02
+                </div>
+
+                <h3>
+                    Extract & Understand
+                </h3>
+
+                <p>
+                    PyMuPDF and PaddleOCR extract text from
+                    digital and scanned documents.
+                </p>
+
+            </div>
+
+
+            <div class="step">
+
+                <div class="step-number">
+                    STEP 03
+                </div>
+
+                <h3>
+                    Get AI Insights
+                </h3>
+
+                <p>
+                    Gemini analyzes the extracted contract and
+                    explains important risks and obligations.
+                </p>
+
+            </div>
+
+        </div>
 
     </div>
 
+</section>
 
-    <div class="brand-text">
 
-        <div class="brand-name">
 
+<!-- =========================================================
+     FOOTER
+========================================================= -->
+
+<footer>
+
+    <div class="footer-container">
+
+        <div class="footer-logo">
             Pramaan<span>AI</span>
-
         </div>
 
-
-        <div class="brand-tagline">
-
-            SMART CONTRACT INTELLIGENCE
-
+        <div class="footer-text">
+            Understand before you sign.
         </div>
 
     </div>
-
-</div>
-
-
-<!-- Copyright on the right -->
-
-<p class="copyright">
-
-    © 2026 Pramaan AI. All rights reserved.
-
-</p>
-
 
 </footer>
 
 
-<script src="script.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-</body>
 
+<!-- =========================================================
+     TOAST
+========================================================= -->
+
+<div
+    class="toast"
+    id="toast"
+></div>
+
+
+
+<script>
+
+/* =========================================================
+   CONFIGURATION
+========================================================= */
+
+/*
+    IMPORTANT:
+
+    If frontend and FastAPI run on the same server:
+
+        const API_URL = "";
+
+    If FastAPI runs on:
+
+        http://127.0.0.1:8000
+
+    use:
+
+        const API_URL = "http://127.0.0.1:8000";
+
+    Change this according to your setup.
+*/
+
+const API_URL = "http://127.0.0.1:8000";
+
+
+/* =========================================================
+   ELEMENTS
+========================================================= */
+
+const dropZone =
+    document.getElementById("dropZone");
+
+const fileInput =
+    document.getElementById("fileInput");
+
+const cameraInput =
+    document.getElementById("cameraInput");
+
+const browseButton =
+    document.getElementById("browseButton");
+
+const fileStatus =
+    document.getElementById("fileStatus");
+
+const fileName =
+    document.getElementById("fileName");
+
+const fileSize =
+    document.getElementById("fileSize");
+
+const removeFile =
+    document.getElementById("removeFile");
+
+const analyzeButton =
+    document.getElementById("analyzeButton");
+
+const processingSection =
+    document.getElementById("processingSection");
+
+const processingTitle =
+    document.getElementById("processingTitle");
+
+const processingStatus =
+    document.getElementById("processingStatus");
+
+const progressFill =
+    document.getElementById("progressFill");
+
+const progressPercent =
+    document.getElementById("progressPercent");
+
+const resultsSection =
+    document.getElementById("resultsSection");
+
+const summary =
+    document.getElementById("summary");
+
+const riskScore =
+    document.getElementById("riskScore");
+
+const riskLevel =
+    document.getElementById("riskLevel");
+
+const riskCircle =
+    document.getElementById("riskCircle");
+
+const obligations =
+    document.getElementById("obligations");
+
+const risks =
+    document.getElementById("risks");
+
+const questionInput =
+    document.getElementById("questionInput");
+
+const voiceButton =
+    document.getElementById("voiceButton");
+
+const askButton =
+    document.getElementById("askButton");
+
+const aiAnswer =
+    document.getElementById("aiAnswer");
+
+const toast =
+    document.getElementById("toast");
+
+
+let selectedFile = null;
+
+
+/* =========================================================
+   TOAST
+========================================================= */
+
+function showToast(message, isError = false) {
+
+    toast.textContent = message;
+
+    toast.classList.toggle(
+        "error",
+        isError
+    );
+
+    toast.classList.add("show");
+
+    setTimeout(() => {
+
+        toast.classList.remove("show");
+
+    }, 3500);
+}
+
+
+/* =========================================================
+   FILE SIZE
+========================================================= */
+
+function formatFileSize(bytes) {
+
+    if (bytes < 1024) {
+
+        return bytes + " B";
+
+    }
+
+    if (bytes < 1024 * 1024) {
+
+        return (
+            (bytes / 1024).toFixed(1)
+            + " KB"
+        );
+
+    }
+
+    return (
+        (bytes / (1024 * 1024)).toFixed(2)
+        + " MB"
+    );
+}
+
+
+/* =========================================================
+   SELECT FILE
+========================================================= */
+
+function selectFile(file) {
+
+    if (!file) {
+        return;
+    }
+
+
+    const allowedTypes = [
+
+        "application/pdf",
+
+        "image/jpeg",
+
+        "image/png",
+
+        "image/webp"
+
+    ];
+
+
+    if (!allowedTypes.includes(file.type)) {
+
+        showToast(
+            "Please upload a PDF, JPG, PNG or WEBP file.",
+            true
+        );
+
+        return;
+    }
+
+
+    /*
+        Optional frontend size protection.
+
+        Backend should ALSO validate size.
+    */
+
+    const maxSize =
+        20 * 1024 * 1024;
+
+
+    if (file.size > maxSize) {
+
+        showToast(
+            "File must be smaller than 20 MB.",
+            true
+        );
+
+        return;
+    }
+
+
+    selectedFile = file;
+
+
+    fileName.textContent =
+        file.name;
+
+    fileSize.textContent =
+        formatFileSize(file.size);
+
+
+    fileStatus.classList.add("show");
+
+    analyzeButton.disabled = false;
+
+
+    /*
+        Update upload icon based on file type.
+    */
+
+    const icon =
+        document.querySelector(".file-icon");
+
+    if (file.type === "application/pdf") {
+
+        icon.textContent = "📄";
+
+    } else {
+
+        icon.textContent = "🖼";
+
+    }
+
+
+    showToast(
+        "Contract selected successfully."
+    );
+}
+
+
+/* =========================================================
+   BROWSE BUTTON
+========================================================= */
+
+browseButton.addEventListener(
+    "click",
+    () => {
+
+        /*
+            Normal browser file picker.
+        */
+
+        fileInput.click();
+
+    }
+);
+
+
+/* =========================================================
+   FILE INPUT
+========================================================= */
+
+fileInput.addEventListener(
+    "change",
+    event => {
+
+        const file =
+            event.target.files[0];
+
+        selectFile(file);
+
+    }
+);
+
+
+/* =========================================================
+   CAMERA INPUT
+========================================================= */
+
+cameraInput.addEventListener(
+    "change",
+    event => {
+
+        const file =
+            event.target.files[0];
+
+        selectFile(file);
+
+    }
+);
+
+
+/* =========================================================
+   DROP ZONE
+========================================================= */
+
+dropZone.addEventListener(
+    "dragover",
+    event => {
+
+        event.preventDefault();
+
+        dropZone.classList.add(
+            "dragover"
+        );
+
+    }
+);
+
+
+dropZone.addEventListener(
+    "dragleave",
+    () => {
+
+        dropZone.classList.remove(
+            "dragover"
+        );
+
+    }
+);
+
+
+dropZone.addEventListener(
+    "drop",
+    event => {
+
+        event.preventDefault();
+
+        dropZone.classList.remove(
+            "dragover"
+        );
+
+        const file =
+            event.dataTransfer.files[0];
+
+        selectFile(file);
+
+    }
+);
+
+
+/* =========================================================
+   REMOVE FILE
+========================================================= */
+
+removeFile.addEventListener(
+    "click",
+    () => {
+
+        selectedFile = null;
+
+        fileInput.value = "";
+        cameraInput.value = "";
+
+        fileStatus.classList.remove(
+            "show"
+        );
+
+        analyzeButton.disabled = true;
+
+    }
+);
+
+
+/* =========================================================
+   PROGRESS
+========================================================= */
+
+function updateProgress(
+    percentage,
+    message
+) {
+
+    const safePercentage =
+        Math.min(
+            100,
+            Math.max(
+                0,
+                percentage
+            )
+        );
+
+
+    progressFill.style.width =
+        safePercentage + "%";
+
+
+    progressPercent.textContent =
+        Math.round(safePercentage) + "%";
+
+
+    if (message) {
+
+        processingStatus.textContent =
+            message;
+
+    }
+}
+
+
+/* =========================================================
+   ANALYZE CONTRACT
+========================================================= */
+
+analyzeButton.addEventListener(
+    "click",
+    analyzeContract
+);
+
+
+async function analyzeContract() {
+
+    if (!selectedFile) {
+
+        showToast(
+            "Please select a contract first.",
+            true
+        );
+
+        return;
+    }
+
+
+    /*
+        Hide previous results.
+    */
+
+    resultsSection.classList.remove(
+        "show"
+    );
+
+
+    processingSection.classList.add(
+        "show"
+    );
+
+
+    analyzeButton.disabled = true;
+
+
+    updateProgress(
+        5,
+        "Uploading your contract..."
+    );
+
+
+    /*
+        FormData is important.
+
+        FastAPI should receive:
+
+            file: UploadFile
+    */
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        selectedFile
+    );
+
+
+    try {
+
+        updateProgress(
+            15,
+            "Sending document to Pramaan AI..."
+        );
+
+
+        /*
+            Expected FastAPI endpoint:
+
+                POST /upload
+
+            Expected response:
+
+            {
+                "summary": "...",
+                "risk_score": 65,
+                "risk_level": "Medium",
+                "risks": [],
+                "obligations": [],
+                "text_file": "..."
+            }
+        */
+
+
+        const response =
+            await fetch(
+                `${API_URL}/upload`,
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+
+        updateProgress(
+            45,
+            "Extracting contract text..."
+        );
+
+
+        if (!response.ok) {
+
+            let errorMessage =
+                "Contract processing failed.";
+
+            try {
+
+                const errorData =
+                    await response.json();
+
+                errorMessage =
+                    errorData.detail ||
+                    errorMessage;
+
+            } catch (_) {}
+
+
+            throw new Error(
+                errorMessage
+            );
+        }
+
+
+        updateProgress(
+            70,
+            "AI is analyzing important clauses..."
+        );
+
+
+        const data =
+            await response.json();
+
+
+        updateProgress(
+            90,
+            "Preparing your contract insights..."
+        );
+
+
+        /*
+            Give browser a moment to
+            visually show final stage.
+        */
+
+        await new Promise(
+            resolve =>
+                setTimeout(
+                    resolve,
+                    400
+                )
+        );
+
+
+        updateProgress(
+            100,
+            "Analysis complete."
+        );
+
+
+        displayResults(data);
+
+
+        processingSection.classList.remove(
+            "show"
+        );
+
+
+        resultsSection.classList.add(
+            "show"
+        );
+
+
+        showToast(
+            "Contract analyzed successfully."
+        );
+
+
+        /*
+            Automatically move user
+            to results.
+        */
+
+        setTimeout(() => {
+
+            resultsSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        }, 150);
+
+
+    } catch (error) {
+
+        console.error(
+            "Upload error:",
+            error
+        );
+
+
+        processingSection.classList.remove(
+            "show"
+        );
+
+
+        analyzeButton.disabled = false;
+
+
+        showToast(
+            error.message ||
+            "Unable to process contract.",
+            true
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   DISPLAY RESULTS
+========================================================= */
+
+function displayResults(data) {
+
+
+    /*
+        SUMMARY
+    */
+
+    summary.textContent =
+        data.summary ||
+        "No summary was generated.";
+
+
+    /*
+        RISK SCORE
+    */
+
+    const score =
+        Number(data.risk_score);
+
+
+    if (
+        !Number.isNaN(score)
+        &&
+        score >= 0
+    ) {
+
+        riskScore.textContent =
+            Math.round(score);
+
+
+        const degrees =
+            Math.min(
+                100,
+                score
+            ) * 3.6;
+
+
+        riskCircle.style.background =
+            `
+            conic-gradient(
+                #2563eb ${degrees}deg,
+                #e2e8f0 ${degrees}deg
+            )
+            `;
+
+    } else {
+
+        riskScore.textContent =
+            "--";
+
+    }
+
+
+    /*
+        RISK LEVEL
+    */
+
+    riskLevel.textContent =
+        data.risk_level ||
+        "Not available";
+
+
+    /*
+        OBLIGATIONS
+    */
+
+    renderList(
+        obligations,
+        data.obligations,
+        "obligation-item",
+        "No obligations were detected."
+    );
+
+
+    /*
+        RISKS
+    */
+
+    renderList(
+        risks,
+        data.risks,
+        "risk-item",
+        "No significant risks were detected."
+    );
+
+}
+
+
+/* =========================================================
+   RENDER LIST
+========================================================= */
+
+function renderList(
+    container,
+    items,
+    className,
+    emptyMessage
+) {
+
+    container.innerHTML = "";
+
+
+    if (
+        !Array.isArray(items)
+        ||
+        items.length === 0
+    ) {
+
+        const empty =
+            document.createElement("div");
+
+        empty.className =
+            "empty-result";
+
+        empty.textContent =
+            emptyMessage;
+
+        container.appendChild(
+            empty
+        );
+
+        return;
+    }
+
+
+    items.forEach(item => {
+
+        const element =
+            document.createElement("div");
+
+
+        element.className =
+            `result-item ${className}`;
+
+
+        /*
+            Support both:
+
+                ["text", "text"]
+
+            and:
+
+                [{ "text": "..." }]
+        */
+
+        if (
+            typeof item === "object"
+            &&
+            item !== null
+        ) {
+
+            element.textContent =
+                item.text ||
+                item.description ||
+                item.clause ||
+                JSON.stringify(item);
+
+        } else {
+
+            element.textContent =
+                String(item);
+
+        }
+
+
+        container.appendChild(
+            element
+        );
+
+    });
+
+}
+
+
+/* =========================================================
+   ASK PRAMAAN AI
+========================================================= */
+
+askButton.addEventListener(
+    "click",
+    askQuestion
+);
+
+
+questionInput.addEventListener(
+    "keydown",
+    event => {
+
+        if (
+            event.key === "Enter"
+        ) {
+
+            askQuestion();
+
+        }
+
+    }
+);
+
+
+async function askQuestion() {
+
+    const question =
+        questionInput.value.trim();
+
+
+    if (!question) {
+
+        showToast(
+            "Please enter a question.",
+            true
+        );
+
+        return;
+    }
+
+
+    askButton.disabled = true;
+
+    askButton.textContent = "…";
+
+
+    aiAnswer.classList.add(
+        "show"
+    );
+
+
+    aiAnswer.textContent =
+        "Pramaan AI is thinking...";
+
+
+    try {
+
+
+        /*
+            Expected FastAPI endpoint:
+
+                POST /ask
+
+            Expected request:
+
+            {
+                "question": "..."
+            }
+
+            Expected response:
+
+            {
+                "answer": "..."
+            }
+        */
+
+
+        const response =
+            await fetch(
+                `${API_URL}/ask`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        question: question
+                    })
+                }
+            );
+
+
+        if (!response.ok) {
+
+            let message =
+                "Unable to answer question.";
+
+            try {
+
+                const errorData =
+                    await response.json();
+
+                message =
+                    errorData.detail ||
+                    message;
+
+            } catch (_) {}
+
+
+            throw new Error(
+                message
+            );
+        }
+
+
+        const data =
+            await response.json();
+
+
+        aiAnswer.textContent =
+            data.answer ||
+            data.response ||
+            data.result ||
+            "No answer was returned.";
+
+
+    } catch (error) {
+
+        console.error(
+            "Question error:",
+            error
+        );
+
+
+        aiAnswer.textContent =
+            error.message ||
+            "Unable to get an answer.";
+
+    }
+
+
+    askButton.disabled = false;
+
+    askButton.textContent = "→";
+
+}
+
+
+/* =========================================================
+   VOICE INPUT
+========================================================= */
+
+let recognition = null;
+
+
+/*
+    Browser support:
+
+    Chrome / Edge generally support
+    Web Speech API.
+
+    If unsupported, user gets a message.
+*/
+
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+
+if (SpeechRecognition) {
+
+    recognition =
+        new SpeechRecognition();
+
+
+    recognition.continuous = false;
+
+    recognition.interimResults = true;
+
+    recognition.lang = "en-IN";
+
+
+    recognition.onstart =
+        () => {
+
+            voiceButton.classList.add(
+                "listening"
+            );
+
+            voiceButton.textContent =
+                "⏹";
+
+            showToast(
+                "Listening... speak your question."
+            );
+
+        };
+
+
+    recognition.onresult =
+        event => {
+
+            let transcript = "";
+
+
+            for (
+                let i = event.resultIndex;
+                i < event.results.length;
+                i++
+            ) {
+
+                transcript +=
+                    event.results[i][0].transcript;
+
+            }
+
+
+            questionInput.value =
+                transcript;
+
+        };
+
+
+    recognition.onend =
+        () => {
+
+            voiceButton.classList.remove(
+                "listening"
+            );
+
+            voiceButton.textContent =
+                "🎙";
+
+        };
+
+
+    recognition.onerror =
+        event => {
+
+            console.error(
+                "Speech recognition error:",
+                event.error
+            );
+
+
+            voiceButton.classList.remove(
+                "listening"
+            );
+
+            voiceButton.textContent =
+                "🎙";
+
+
+            if (
+                event.error ===
+                "not-allowed"
+            ) {
+
+                showToast(
+                    "Microphone permission was denied.",
+                    true
+                );
+
+            } else {
+
+                showToast(
+                    "Could not recognize your voice.",
+                    true
+                );
+
+            }
+
+        };
+
+
+    voiceButton.addEventListener(
+        "click",
+        () => {
+
+            if (
+                voiceButton.classList.contains(
+                    "listening"
+                )
+            ) {
+
+                recognition.stop();
+
+            } else {
+
+                recognition.start();
+
+            }
+
+        }
+    );
+
+
+} else {
+
+    /*
+        Browser doesn't support
+        Web Speech API.
+    */
+
+    voiceButton.addEventListener(
+        "click",
+        () => {
+
+            showToast(
+                "Voice input is not supported in this browser.",
+                true
+            );
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   CAMERA SHORTCUT
+========================================================= */
+
+/*
+    Long press / mobile users can use
+    the same upload flow.
+
+    For now, double-clicking the upload
+    area opens the camera.
+*/
+
+dropZone.addEventListener(
+    "dblclick",
+    () => {
+
+        cameraInput.click();
+
+    }
+);
+
+
+/* =========================================================
+   INITIAL STATE
+========================================================= */
+
+updateProgress(
+    0,
+    "Preparing document"
+);
+
+
+/* =========================================================
+   GLOBAL ERROR HANDLING
+========================================================= */
+
+window.addEventListener(
+    "unhandledrejection",
+    event => {
+
+        console.error(
+            "Unhandled error:",
+            event.reason
+        );
+
+    }
+);
+
+</script>
+
+</body>
 </html>

@@ -1,12 +1,12 @@
 #Python 3.10.11
-py -3.10 -m venv venv310                        
+py -3.10 -m venv venv310
 .\venv310\Scripts\Activate.ps1
 python -c "import sys; print(sys.executable)"
 
 # Pip Upgrade
 python -m pip install --upgrade pip
 
-# PaddlePaddle==2.6.2
+# Core OCR stack (keep compatibility)
 python -m pip install paddlepaddle==2.6.2
 python -c "import paddle; print('Paddle:', paddle.__version__)"
 
@@ -20,8 +20,8 @@ python -m pip install PyMuPDF
 # Pillow
 python -m pip install Pillow
 
-# FastAPI backend
-python -m pip install fastapi uvicorn python-multipart
+# API + AI integration
+python -m pip install fastapi uvicorn python-multipart python-dotenv google-generativeai
 
 # Verify EVERYTHING
 python -c "import paddle; import paddleocr; import fitz; from PIL import Image; print('Paddle:', paddle.__version__); print('PaddleOCR:', paddleocr.__version__); print('PyMuPDF:', fitz.version[0]); print('Pillow: OK')"
