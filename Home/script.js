@@ -196,7 +196,7 @@ analyzeButton.addEventListener(
 
 
         statusText.textContent =
-            "Pramaan AI is reading the contract...";
+            "Uploading contract...";
 
 
         // Create form data
@@ -215,101 +215,101 @@ analyzeButton.addEventListener(
 
 
         try {
-        
-        progressContainer.style.display="block";
-
-let progress=0;
-
-const loader=setInterval(function(){
-
-    progress+=10;
-
-    progressBar.style.width=progress+"%";
-
-    if(progress>=90){
-
-        clearInterval(loader);
-
-    }
-
-},200);
-
-loadingSection.style.display="block";
-
-            // Send PDF to backend
+            progressContainer.style.display = "block";
+            progressBar.style.width = "0%";
+            loadingSection.style.display = "block";
 
             const response =
                 await fetch(
-
                     API_URL + "/upload",
-
                     {
-
-                        method:
-                        "POST",
-
-                        body:
-                        formData
-
+                        method: "POST",
+                        body: formData
                     }
-
                 );
 
+            let data = {};
 
-            const data =
-                await response.json();
-
-//             const analysisPreview =
-//     document.getElementById("analysis-preview");
-
-// analysisPreview.style.display = "block";
-
-
-            if (!response.ok) {
-
-                throw new Error(
-
-                    data.detail
-                    ||
-                    "Analysis failed."
-
-                );
-
+            try {
+                data = await response.json();
+            } catch (error) {
+                data = {};
             }
 
+            if (!response.ok) {
+                throw new Error(
+                    data.detail ||
+                    data.message ||
+                    "Analysis failed."
+                );
+            }
+
+            if (!data.success) {
+                throw new Error(
+                    data.message ||
+                    "Analysis failed."
+                );
+            }
 
             statusText.textContent =
-                "OCR completed. TXT generated: " + data.text_file;
+                "Extracting contract text...";
 
-            loadingSection.style.display =
-                "none";
+            const analysis = data.analysis || {};
 
+            localStorage.setItem(
+                "pramaanGeminiResult",
+                JSON.stringify(analysis)
+            );
 
+            localStorage.setItem(
+                "pramaanContractName",
+                data.filename || file.name
+            );
+
+            if (data.text_file) {
+                localStorage.setItem(
+                    "pramaanTextFile",
+                    data.text_file
+                );
+            }
+
+            statusText.textContent =
+                "Analyzing contract with Pramaan AI...";
+
+            loadingSection.style.display = "block";
+            progressBar.style.width = "100%";
+
+            statusText.textContent =
+                "Analysis complete. Opening results...";
+
+            window.location.href = "results.html";
+
+        } catch (error) {
+            loadingSection.style.display = "none";
+
+            const message = String(error.message || "");
+            const lower = message.toLowerCase();
+
+            if (lower.includes("ocr") || lower.includes("extract") || lower.includes("text")) {
+                statusText.textContent =
+                    "Could not extract text from this document.";
+            } else if (lower.includes("ai") || lower.includes("analysis") || lower.includes("gemini")) {
+                statusText.textContent =
+                    "Contract text was extracted, but AI analysis failed. Please try again.";
+            } else {
+                statusText.textContent =
+                    "Upload failed. Please try again.";
+            }
+
+        } finally {
+            progressBar.style.width = "0%";
+            progressContainer.style.display = "none";
+
+            if (!window.location.href.endsWith("results.html")) {
+                analyzeButton.disabled = false;
+                analyzeButton.textContent = "Analyze Contract →";
+            }
         }
-
-        catch (error) {
-
-    loadingSection.style.display = "none";   // <-- Add this line
-
-    statusText.textContent =
-
-        "Error: "
-        + error.message +
-        ". Check that the backend is running.";
-
-}
-
-       finally {
-
-    progressBar.style.width = "0%";
-
-    progressContainer.style.display = "none";
-
-    analyzeButton.disabled = false;
-
-    analyzeButton.textContent = "Analyze Contract →";
-
-}
     }
 
 );

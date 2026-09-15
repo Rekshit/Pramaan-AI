@@ -2792,6 +2792,30 @@ async function analyzeContract() {
         const data =
             await response.json();
 
+        console.log("Upload response:", data);
+        console.log("Gemini analysis:", data.analysis);
+
+        if (!data.success || !data.analysis) {
+            throw new Error(
+                data.message ||
+                "No Gemini analysis returned."
+            );
+        }
+
+        localStorage.setItem(
+            "pramaanGeminiResult",
+            JSON.stringify(data.analysis)
+        );
+
+        localStorage.setItem(
+            "pramaanContractName",
+            data.filename || selectedFile.name
+        );
+
+        console.log(
+            "Saved result:",
+            localStorage.getItem("pramaanGeminiResult")
+        );
 
         updateProgress(
             90,
@@ -2818,38 +2842,15 @@ async function analyzeContract() {
             "Analysis complete."
         );
 
-
-        displayResults(data);
-
-
         processingSection.classList.remove(
             "show"
         );
 
-
-        resultsSection.classList.add(
-            "show"
-        );
-
+        window.location.href = "results.html";
 
         showToast(
             "Contract analyzed successfully."
         );
-
-
-        /*
-            Automatically move user
-            to results.
-        */
-
-        setTimeout(() => {
-
-            resultsSection.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
-
-        }, 150);
 
 
     } catch (error) {
