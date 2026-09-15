@@ -22,6 +22,12 @@ python -m pip install Pillow
 
 # API + AI integration
 python -m pip install fastapi uvicorn python-multipart python-dotenv google-generativeai
+pip install google-genai python-dotenv
 
 # Verify EVERYTHING
 python -c "import paddle; import paddleocr; import fitz; from PIL import Image; print('Paddle:', paddle.__version__); print('PaddleOCR:', paddleocr.__version__); print('PyMuPDF:', fitz.version[0]); print('Pillow: OK')"
+
+# To run backend manually use the following command or simply run start_backend.bat
+cd "D:\Pramaan AI"
+.\venv310\Scripts\Activate.ps1
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
