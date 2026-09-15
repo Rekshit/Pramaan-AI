@@ -604,23 +604,65 @@
             box-shadow: var(--shadow);
 
             text-align: center;
+
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
         }
 
         .processing-section.show {
             display: block;
         }
 
-        .loader {
-            width: 48px;
-            height: 48px;
+        .processing-section.success {
+            border-color: rgba(34, 197, 94, 0.28);
+            box-shadow: 0 20px 40px rgba(34, 197, 94, 0.12);
+        }
 
-            margin: 0 auto 18px;
+        .processing-section.error {
+            border-color: rgba(239, 68, 68, 0.28);
+            box-shadow: 0 20px 40px rgba(239, 68, 68, 0.12);
+        }
 
+        .processing-shell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .processing-spinner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 74px;
+            height: 74px;
             border-radius: 50%;
+            background: radial-gradient(circle, rgba(37, 99, 235, 0.13) 0%, rgba(37, 99, 235, 0.03) 52%, rgba(37, 99, 235, 0) 72%);
+            position: relative;
+        }
 
+        .spinner-ring {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
             border: 4px solid #dbeafe;
             border-top-color: var(--primary);
+            border-right-color: rgba(79, 70, 229, 0.7);
+            animation: spin 1s linear infinite;
+            box-shadow: inset 0 0 14px rgba(37, 99, 235, 0.14);
+        }
 
+        .processing-section.success .spinner-ring {
+            border-color: #dcfce7;
+            border-top-color: #22c55e;
+            border-right-color: #86efac;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .processing-section.error .spinner-ring {
+            border-color: #fee2e2;
+            border-top-color: #ef4444;
+            border-right-color: #fca5a5;
             animation: spin 0.8s linear infinite;
         }
 
@@ -630,21 +672,60 @@
             }
         }
 
+        .processing-copy {
+            width: min(100%, 620px);
+        }
+
         .processing-section h3 {
             font-size: 18px;
+            margin: 0;
         }
 
         .processing-status {
-            margin-top: 6px;
-
+            margin-top: 8px;
             color: var(--muted);
-
             font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .processing-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 12px;
+            margin-top: 18px;
+        }
+
+        .processing-step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 34px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.25s ease;
+        }
+
+        .processing-step.completed {
+            background: rgba(34, 197, 94, 0.08);
+            border-color: rgba(34, 197, 94, 0.2);
+            color: #166534;
+        }
+
+        .processing-step.active {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: rgba(59, 130, 246, 0.28);
+            color: #1d4ed8;
+            box-shadow: 0 8px 16px rgba(37, 99, 235, 0.12);
         }
 
         .progress-wrapper {
             max-width: 600px;
-
             margin: 22px auto 0;
         }
 
@@ -1681,39 +1762,56 @@
     <section
         class="processing-section"
         id="processingSection"
+        aria-live="polite"
     >
 
-        <div class="loader"></div>
+        <div class="processing-shell">
 
-        <h3 id="processingTitle">
-            Processing your contract...
-        </h3>
-
-        <p
-            class="processing-status"
-            id="processingStatus"
-        >
-            Preparing document
-        </p>
-
-
-        <div class="progress-wrapper">
-
-            <div class="progress-bar">
-
-                <div
-                    class="progress-fill"
-                    id="progressFill"
-                ></div>
-
+            <div class="processing-spinner" aria-hidden="true">
+                <div class="spinner-ring"></div>
             </div>
 
-            <span
-                class="progress-percent"
-                id="progressPercent"
-            >
-                0%
-            </span>
+            <div class="processing-copy">
+
+                <h3 id="processingTitle">
+                    Analyzing Your Contract
+                </h3>
+
+                <p
+                    class="processing-status"
+                    id="processingStatus"
+                >
+                    Reading your contract...
+                </p>
+
+                <div class="processing-steps" aria-label="Processing steps">
+                    <span class="processing-step completed">Reading contract</span>
+                    <span class="processing-step">Extracting text</span>
+                    <span class="processing-step">AI analysis</span>
+                    <span class="processing-step">Reviewing risks</span>
+                </div>
+
+                <div class="progress-wrapper">
+
+                    <div class="progress-bar">
+
+                        <div
+                            class="progress-fill"
+                            id="progressFill"
+                        ></div>
+
+                    </div>
+
+                    <span
+                        class="progress-percent"
+                        id="progressPercent"
+                    >
+                        0%
+                    </span>
+
+                </div>
+
+            </div>
 
         </div>
 
@@ -2347,6 +2445,9 @@ const toast =
 
 
 let selectedFile = null;
+let isProcessing = false;
+let processingTimerIds = [];
+let redirectTimerId = null;
 
 
 /* =========================================================
@@ -2655,6 +2756,181 @@ function updateProgress(
 }
 
 
+function clearProcessingTimers() {
+
+    processingTimerIds.forEach(
+        timerId => clearTimeout(timerId)
+    );
+
+    processingTimerIds = [];
+}
+
+
+function updateProcessingSteps(activeIndex) {
+
+    const steps =
+        document.querySelectorAll(
+            ".processing-step"
+        );
+
+    steps.forEach((step, index) => {
+
+        step.classList.toggle(
+            "completed",
+            index < activeIndex
+        );
+
+        step.classList.toggle(
+            "active",
+            index === activeIndex
+        );
+
+    });
+}
+
+
+function showProcessingState() {
+
+    clearProcessingTimers();
+    clearTimeout(redirectTimerId);
+
+    processingSection.classList.remove(
+        "success",
+        "error"
+    );
+
+    processingSection.classList.add(
+        "show"
+    );
+
+    processingTitle.textContent =
+        "Analyzing Your Contract";
+
+    processingStatus.textContent =
+        "Reading your contract...";
+
+    updateProgress(
+        8,
+        "Reading your contract..."
+    );
+
+    updateProcessingSteps(0);
+
+    const stagePlan = [
+        {
+            delay: 5000,
+            message: "Extracting important text...",
+            progress: 32,
+            stepIndex: 1
+        },
+        {
+            delay: 15000,
+            message: "Analyzing contract with AI...",
+            progress: 62,
+            stepIndex: 2
+        },
+        {
+            delay: 30000,
+            message: "Identifying risks and important clauses...",
+            progress: 88,
+            stepIndex: 3
+        }
+    ];
+
+    stagePlan.forEach(
+        ({ delay, message, progress, stepIndex }) => {
+
+            const timerId = setTimeout(() => {
+
+                if (!isProcessing) {
+                    return;
+                }
+
+                updateProcessingSteps(stepIndex);
+                updateProgress(progress, message);
+
+            }, delay);
+
+            processingTimerIds.push(timerId);
+        }
+    );
+}
+
+
+function showSuccessState() {
+
+    clearProcessingTimers();
+    clearTimeout(redirectTimerId);
+
+    processingSection.classList.remove(
+        "error"
+    );
+
+    processingSection.classList.add(
+        "show",
+        "success"
+    );
+
+    processingTitle.textContent =
+        "Analysis complete";
+
+    processingStatus.textContent =
+        "Preparing your results...";
+
+    updateProcessingSteps(3);
+    updateProgress(100, "Preparing your results...");
+
+    redirectTimerId = setTimeout(() => {
+
+        if (window.location.pathname.endsWith("results.html")) {
+            return;
+        }
+
+        window.location.href = "results.html";
+
+    }, 4500);
+}
+
+
+function showErrorState(message) {
+
+    clearProcessingTimers();
+    clearTimeout(redirectTimerId);
+
+    processingSection.classList.remove(
+        "success"
+    );
+
+    processingSection.classList.add(
+        "show",
+        "error"
+    );
+
+    processingTitle.textContent =
+        "Analysis failed";
+
+    processingStatus.textContent =
+        message;
+
+    updateProgress(0, message);
+
+    document.querySelectorAll(
+        ".processing-step"
+    ).forEach(step => {
+
+        step.classList.remove(
+            "active",
+            "completed"
+        );
+
+    });
+
+    analyzeButton.disabled = false;
+    analyzeButton.textContent =
+        "Analyze Contract with AI →";
+}
+
+
 /* =========================================================
    ANALYZE CONTRACT
 ========================================================= */
@@ -2667,6 +2943,10 @@ analyzeButton.addEventListener(
 
 async function analyzeContract() {
 
+    if (isProcessing) {
+        return;
+    }
+
     if (!selectedFile) {
 
         showToast(
@@ -2677,37 +2957,17 @@ async function analyzeContract() {
         return;
     }
 
-
-    /*
-        Hide previous results.
-    */
+    isProcessing = true;
 
     resultsSection.classList.remove(
         "show"
     );
 
-
-    processingSection.classList.add(
-        "show"
-    );
-
-
     analyzeButton.disabled = true;
+    analyzeButton.textContent =
+        "Processing...";
 
-
-    updateProgress(
-        5,
-        "Uploading your contract..."
-    );
-
-
-    /*
-        FormData is important.
-
-        FastAPI should receive:
-
-            file: UploadFile
-    */
+    showProcessingState();
 
     const formData =
         new FormData();
@@ -2720,30 +2980,6 @@ async function analyzeContract() {
 
     try {
 
-        updateProgress(
-            15,
-            "Sending document to Pramaan AI..."
-        );
-
-
-        /*
-            Expected FastAPI endpoint:
-
-                POST /upload
-
-            Expected response:
-
-            {
-                "summary": "...",
-                "risk_score": 65,
-                "risk_level": "Medium",
-                "risks": [],
-                "obligations": [],
-                "text_file": "..."
-            }
-        */
-
-
         const response =
             await fetch(
                 `${API_URL}/upload`,
@@ -2752,13 +2988,6 @@ async function analyzeContract() {
                     body: formData
                 }
             );
-
-
-        updateProgress(
-            45,
-            "Extracting contract text..."
-        );
-
 
         if (!response.ok) {
 
@@ -2776,18 +3005,10 @@ async function analyzeContract() {
 
             } catch (_) {}
 
-
             throw new Error(
                 errorMessage
             );
         }
-
-
-        updateProgress(
-            70,
-            "AI is analyzing important clauses..."
-        );
-
 
         const data =
             await response.json();
@@ -2795,7 +3016,7 @@ async function analyzeContract() {
         console.log("Upload response:", data);
         console.log("Gemini analysis:", data.analysis);
 
-        if (!data.success || !data.analysis) {
+        if (!response.ok || !data.success || !data.analysis) {
             throw new Error(
                 data.message ||
                 "No Gemini analysis returned."
@@ -2812,46 +3033,25 @@ async function analyzeContract() {
             data.filename || selectedFile.name
         );
 
+        if (data.text_file) {
+            localStorage.setItem(
+                "pramaanTextFile",
+                data.text_file
+            );
+        }
+
         console.log(
             "Saved result:",
             localStorage.getItem("pramaanGeminiResult")
         );
 
-        updateProgress(
-            90,
-            "Preparing your contract insights..."
-        );
-
-
-        /*
-            Give browser a moment to
-            visually show final stage.
-        */
-
-        await new Promise(
-            resolve =>
-                setTimeout(
-                    resolve,
-                    400
-                )
-        );
-
-
-        updateProgress(
-            100,
-            "Analysis complete."
-        );
-
-        processingSection.classList.remove(
-            "show"
-        );
-
-        window.location.href = "results.html";
+        showSuccessState();
 
         showToast(
             "Contract analyzed successfully."
         );
 
+        return;
 
     } catch (error) {
 
@@ -2860,14 +3060,16 @@ async function analyzeContract() {
             error
         );
 
+        isProcessing = false;
 
-        processingSection.classList.remove(
-            "show"
+        showErrorState(
+            error.message ||
+            "Something went wrong while processing your contract. Please try again."
         );
 
-
         analyzeButton.disabled = false;
-
+        analyzeButton.textContent =
+            "Analyze Contract with AI →";
 
         showToast(
             error.message ||
