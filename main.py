@@ -1,7 +1,7 @@
 from pathlib import Path
 import fitz
 from paddleocr import PaddleOCR
-
+from gemini_service import analyze_contract
 
 # ============================================================
 # PRAAMAAN AI - OCR ENGINE
@@ -60,6 +60,17 @@ def process_pdf(pdf_path):
     print("=" * 70)
 
     print(f"Input PDF: {pdf_path.name}")
+
+    output_file = (
+        OUTPUT_DIR /
+        f"{pdf_path.stem}.txt"
+    )
+
+    if output_file.exists():
+        print(f"\nExisting OCR text found:")
+        print(output_file)
+        print("Skipping OCR. Using existing extracted text.")
+        return output_file, analyze_contract(output_file)
 
 
     # ------------------------------------------------------------
@@ -192,11 +203,8 @@ def process_pdf(pdf_path):
     # OUTPUT FILE
     # ------------------------------------------------------------
 
-    output_file = (
-        OUTPUT_DIR /
-        f"{pdf_path.stem}.txt"
-    )
-
+    # output_file is defined earlier so we can reuse cached OCR text
+    # when the same input filename has already been processed.
 
     # ------------------------------------------------------------
     # WRITE TEXT
@@ -228,7 +236,15 @@ def process_pdf(pdf_path):
 
     print("=" * 70)
 
-    return output_file
+
+    # ============================================================
+    # GEMINI ANALYSIS
+    # ============================================================
+ 
+    print("\nStarting Gemini analysis...")
+    gemini_result = analyze_contract(output_file)
+    print("\nGemini analysis ready.")
+    return output_file, gemini_result
 
 
 if __name__ == "__main__":
