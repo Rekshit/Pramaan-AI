@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pramaan AI | Contract Analysis</title>
+<link rel="stylesheet" href="results.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo">✓</div><div><b>Pramaan<span>AI</span></b><small>SMART CONTRACT INTELLIGENCE</small></div></div>
+  <div class="top-actions"><span>🔒 Secure Analysis</span><button onclick="newAnalysis()">+ New Analysis</button></div>
+</header>
+
+<main class="container">
+  <section class="page-head">
+    <div><label>CONTRACT ANALYSIS</label><h1>Analysis Results</h1><p id="fileName">Contract.pdf</p></div>
+    <strong class="gemini">✦ Gemini AI Analysis</strong>
+  </section>
+
+  <section class="top-grid">
+    <article class="card summary"><label>AI EXECUTIVE SUMMARY</label><h2>What does this contract mean?</h2><p id="summary"></p></article>
+    <article class="card risk-card"><label>OVERALL CONTRACT RISK</label>
+      <div class="risk-row"><div class="ring" id="ring"><div><b id="riskScore">0</b><small>/100</small></div></div>
+      <div><strong id="riskLevel">ANALYZING</strong><p id="riskDescription"></p></div></div>
+    </article>
+  </section>
+
+  <section class="section"><label>DETAILED FINDINGS</label><h2>Contract Intelligence</h2>
+    <div class="grid">
+      <article class="insight red"><h3>⚠ Potential Risks</h3><small>Clauses requiring attention</small><div id="risks"></div></article>
+      <article class="insight green"><h3>✓ Obligations</h3><small>What you are required to do</small><div id="obligations"></div></article>
+      <article class="insight blue"><h3>§ Important Clauses</h3><small>Key terms in the agreement</small><div id="clauses"></div></article>
+      <article class="insight orange"><h3>₹ Financial Risks</h3><small>Payments, penalties & charges</small><div id="financial"></div></article>
+      <article class="insight purple"><h3>↪ Termination</h3><small>Exit conditions & notice periods</small><div id="termination"></div></article>
+      <article class="insight cyan"><h3>⚖ Liability</h3><small>Liability & indemnity concerns</small><div id="liability"></div></article>
+    </div>
+  </section>
+
+  <section class="section"><label>IMPORTANT DATES</label><h2>Key Deadlines & Dates</h2><div id="deadlines" class="deadline-grid"></div></section>
+
+  <section class="section"><label>AI SUGGESTIONS</label><h2>Questions You Should Ask</h2><p class="muted">Five questions generated from your contract.</p><div id="questions" class="questions"></div></section>
+
+  <section class="ask">
+    <div class="ask-title"><div class="ask-icon">✦</div><div><label>CONTRACT ASSISTANT</label><h2>Ask Pramaan AI</h2><p>Ask anything about your uploaded contract.</p></div></div>
+    <div class="question-box">
+      <textarea id="question" placeholder="e.g. What happens if I terminate this contract early?"></textarea>
+      <div class="actions"><button id="voice" class="voice">🎤 Voice</button><button id="ask" class="ask-btn">Ask Pramaan AI →</button></div>
+    </div>
+    <div id="answer" class="answer hidden"><label>✦ PRAMAAN AI</label><p id="answerText"></p></div>
+  </section>
+
+  <p class="disclaimer"><b>Important:</b> AI-generated insights are for understanding purposes and do not replace professional legal advice.</p>
+</main>
+<script src="results.js"></script>
+</body>
+</html>
