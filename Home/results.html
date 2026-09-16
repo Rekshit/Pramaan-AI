@@ -1,57 +1,470 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pramaan AI | Contract Analysis</title>
-<link rel="stylesheet" href="results.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pramaan AI | Contract Analysis</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="results.css">
 </head>
+
 <body>
-<header class="topbar">
-  <div class="brand"><div class="logo">✓</div><div><b>Pramaan<span>AI</span></b><small>SMART CONTRACT INTELLIGENCE</small></div></div>
-  <div class="top-actions"><span>🔒 Secure Analysis</span><button onclick="newAnalysis()">+ New Analysis</button></div>
-</header>
 
-<main class="container">
-  <section class="page-head">
-    <div><label>CONTRACT ANALYSIS</label><h1>Analysis Results</h1><p id="fileName">Contract.pdf</p></div>
-    <strong class="gemini">✦ Gemini AI Analysis</strong>
-  </section>
+    <!-- Background decoration -->
+    <div class="bg-orb orb-one"></div>
+    <div class="bg-orb orb-two"></div>
+    <div class="bg-grid"></div>
 
-  <section class="top-grid">
-    <article class="card summary"><label>AI EXECUTIVE SUMMARY</label><h2>What does this contract mean?</h2><p id="summary"></p></article>
-    <article class="card risk-card"><label>OVERALL CONTRACT RISK</label>
-      <div class="risk-row"><div class="ring" id="ring"><div><b id="riskScore">0</b><small>/100</small></div></div>
-      <div><strong id="riskLevel">ANALYZING</strong><p id="riskDescription"></p></div></div>
-    </article>
-  </section>
+    <!-- ================= NAVBAR ================= -->
 
-  <section class="section"><label>DETAILED FINDINGS</label><h2>Contract Intelligence</h2>
-    <div class="grid">
-      <article class="insight red"><h3>⚠ Potential Risks</h3><small>Clauses requiring attention</small><div id="risks"></div></article>
-      <article class="insight green"><h3>✓ Obligations</h3><small>What you are required to do</small><div id="obligations"></div></article>
-      <article class="insight blue"><h3>§ Important Clauses</h3><small>Key terms in the agreement</small><div id="clauses"></div></article>
-      <article class="insight orange"><h3>₹ Financial Risks</h3><small>Payments, penalties & charges</small><div id="financial"></div></article>
-      <article class="insight purple"><h3>↪ Termination</h3><small>Exit conditions & notice periods</small><div id="termination"></div></article>
-      <article class="insight cyan"><h3>⚖ Liability</h3><small>Liability & indemnity concerns</small><div id="liability"></div></article>
-    </div>
-  </section>
+    <header class="topbar">
 
-  <section class="section"><label>IMPORTANT DATES</label><h2>Key Deadlines & Dates</h2><div id="deadlines" class="deadline-grid"></div></section>
+        <div class="brand">
 
-  <section class="section"><label>AI SUGGESTIONS</label><h2>Questions You Should Ask</h2><p class="muted">Five questions generated from your contract.</p><div id="questions" class="questions"></div></section>
+            <div class="brand-logo">
+                <div class="brand-logo-inner">P</div>
+            </div>
 
-  <section class="ask">
-    <div class="ask-title"><div class="ask-icon">✦</div><div><label>CONTRACT ASSISTANT</label><h2>Ask Pramaan AI</h2><p>Ask anything about your uploaded contract.</p></div></div>
-    <div class="question-box">
-      <textarea id="question" placeholder="e.g. What happens if I terminate this contract early?"></textarea>
-      <div class="actions"><button id="voice" class="voice">🎤 Voice</button><button id="ask" class="ask-btn">Ask Pramaan AI →</button></div>
-    </div>
-    <div id="answer" class="answer hidden"><label>✦ PRAMAAN AI</label><p id="answerText"></p></div>
-  </section>
+            <div class="brand-text">
+                <strong>PRAMAAN <span>AI</span></strong>
+                <small>SMART CONTRACT INTELLIGENCE</small>
+            </div>
 
-  <p class="disclaimer"><b>Important:</b> AI-generated insights are for understanding purposes and do not replace professional legal advice.</p>
-</main>
-<script src="results.js"></script>
+        </div>
+
+        <div class="top-actions">
+
+            <button
+                type="button"
+                class="voice-replay"
+                id="replayVoiceBtn"
+            >
+                🔊 Replay Analysis
+            </button>
+
+            <button
+                type="button"
+                class="new-analysis"
+                onclick="goToHome()"
+            >
+                + New Analysis
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- ================= MAIN ================= -->
+
+    <main class="container">
+
+        <!-- PAGE HEADER -->
+
+        <section class="page-head reveal">
+
+            <div>
+
+                <span class="eyebrow">
+                    CONTRACT ANALYSIS
+                </span>
+
+                <h1>Analysis Results</h1>
+
+                <p id="contractName">
+                    Contract
+                </p>
+
+            </div>
+
+            <div class="ai-badge">
+                <span class="ai-dot"></span>
+                Gemini AI Analysis
+            </div>
+
+        </section>
+
+
+        <!-- ================= SUMMARY + RISK ================= -->
+
+        <section class="top-grid">
+
+            <!-- Executive Summary -->
+
+            <article class="glass-card summary-card reveal">
+
+                <div class="card-label">
+                    AI EXECUTIVE SUMMARY
+                </div>
+
+                <h2>
+                    What does this contract mean?
+                </h2>
+
+                <p id="summaryText">
+                    Loading contract analysis...
+                </p>
+
+            </article>
+
+
+            <!-- Risk Score -->
+
+            <article class="glass-card risk-card reveal">
+
+                <div class="card-label">
+                    OVERALL CONTRACT RISK
+                </div>
+
+                <div class="risk-content">
+
+                    <div class="risk-ring" id="riskRing">
+
+                        <div class="ring-content">
+                            <strong id="riskScore">--</strong>
+                            <span>/100</span>
+                        </div>
+
+                    </div>
+
+                    <div class="risk-info">
+
+                        <div
+                            class="risk-level"
+                            id="riskLevel"
+                        >
+                            ANALYZING
+                        </div>
+
+                        <p id="riskDescription">
+                            Reviewing contract risk factors...
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+        </section>
+
+
+        <!-- ================= DETAILED FINDINGS ================= -->
+
+        <section class="section reveal">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="eyebrow">
+                        DETAILED FINDINGS
+                    </span>
+
+                    <h2>Contract Intelligence</h2>
+                </div>
+
+                <span class="section-count">
+                    4 KEY AREAS
+                </span>
+
+            </div>
+
+
+            <div class="insight-grid">
+
+                <!-- Potential Risks -->
+
+                <article class="insight-card risk-box">
+
+                    <div class="insight-icon">
+                        ⚠
+                    </div>
+
+                    <div class="insight-title">
+                        <h3>Potential Risks</h3>
+                        <small>Clauses requiring attention</small>
+                    </div>
+
+                    <div
+                        class="items"
+                        id="risksList"
+                    ></div>
+
+                </article>
+
+
+                <!-- Financial Risks -->
+
+                <article class="insight-card financial-box">
+
+                    <div class="insight-icon">
+                        ₹
+                    </div>
+
+                    <div class="insight-title">
+                        <h3>Financial Risks</h3>
+                        <small>Payments, penalties & charges</small>
+                    </div>
+
+                    <div
+                        class="items"
+                        id="financialList"
+                    ></div>
+
+                </article>
+
+
+                <!-- Important Clauses -->
+
+                <article class="insight-card clauses-box">
+
+                    <div class="insight-icon">
+                        §
+                    </div>
+
+                    <div class="insight-title">
+                        <h3>Important Clauses</h3>
+                        <small>Key terms in the agreement</small>
+                    </div>
+
+                    <div
+                        class="items"
+                        id="clausesList"
+                    ></div>
+
+                </article>
+
+
+                <!-- Obligations -->
+
+                <article class="insight-card obligations-box">
+
+                    <div class="insight-icon">
+                        ✓
+                    </div>
+
+                    <div class="insight-title">
+                        <h3>Obligations</h3>
+                        <small>What you are required to do</small>
+                    </div>
+
+                    <div
+                        class="items"
+                        id="obligationsList"
+                    ></div>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= IMPORTANT DATES ================= -->
+
+        <section class="section reveal">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="eyebrow">
+                        IMPORTANT DATES
+                    </span>
+
+                    <h2>Key Deadlines & Dates</h2>
+
+                </div>
+
+            </div>
+
+
+            <div
+                class="deadline-grid"
+                id="deadlinesList"
+            ></div>
+
+        </section>
+
+
+        <!-- ================= QUESTIONS ================= -->
+
+        <section class="section reveal">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="eyebrow">
+                        AI SUGGESTIONS
+                    </span>
+
+                    <h2>Questions You Should Ask</h2>
+
+                </div>
+
+                <span class="section-count">
+                    AI GENERATED
+                </span>
+
+            </div>
+
+            <p class="section-description">
+                Pramaan AI generated these questions from your contract.
+                Select one to ask it instantly.
+            </p>
+
+
+            <div
+                class="questions-grid"
+                id="questionsList"
+            ></div>
+
+        </section>
+
+
+        <!-- ================= ASK AI ================= -->
+
+        <section
+            class="ask-section reveal"
+            id="askSection"
+        >
+
+            <div class="ask-header">
+
+                <div class="ask-logo">
+                    P
+                </div>
+
+                <div>
+
+                    <span>
+                        CONTRACT ASSISTANT
+                    </span>
+
+                    <h2>Ask Pramaan AI</h2>
+
+                    <p>
+                        Ask anything about your uploaded contract.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="question-box">
+
+                <textarea
+                    id="questionInput"
+                    placeholder="Ask a question about your contract..."
+                    rows="2"
+                ></textarea>
+
+                <div class="ask-actions">
+
+                    <button
+                        type="button"
+                        class="voice-btn"
+                        id="voiceBtn"
+                    >
+                        🎤 Voice
+                    </button>
+
+                    <button
+                        type="button"
+                        class="ask-btn"
+                        id="askBtn"
+                    >
+                        Ask Pramaan AI →
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <div
+                class="answer-box hidden"
+                id="answerBox"
+            >
+
+                <div class="answer-label">
+                    PRAMAAN AI
+                </div>
+
+                <p id="answerText"></p>
+
+            </div>
+
+        </section>
+
+
+        <!-- DISCLAIMER -->
+
+        <p class="disclaimer">
+            Pramaan AI provides AI-assisted contract analysis for informational
+            purposes only and does not constitute legal advice.
+        </p>
+
+    </main>
+
+
+    <!-- ================= FOOTER ================= -->
+
+    <footer class="footer">
+
+        <div class="footer-inner">
+
+            <div class="footer-brand">
+
+                <div class="footer-logo">
+                    P
+                </div>
+
+                <div>
+                    <strong>
+                        PRAMAAN <span>AI</span>
+                    </strong>
+
+                    <p>
+                        Making contracts easier to understand.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <div class="footer-right">
+
+                <span>
+                    AI-powered contract intelligence
+                </span>
+
+                <span class="footer-dot">
+                    •
+                </span>
+
+                <span>
+                    © 2026 Pramaan AI
+                </span>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+
+    <script src="results.js"></script>
+
 </body>
 </html>
