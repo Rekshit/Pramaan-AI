@@ -1,614 +1,194 @@
-// Backend address
-
-const API_URL =
-    "http://127.0.0.1:8000";
-
-
-// Get webpage elements
-
-const fileInput =
-    document.getElementById(
-        "pdf"
-    );
-
-
-const analyzeButton =
-    document.getElementById(
-        "analyze"
-    );
-
-
-const agreement =
-    document.getElementById(
-        "agree"
-    );
-
-
-const statusText =
-    document.getElementById(
-        "status"
-    );
-
-
-const fileName =
-    document.getElementById(
-        "filename"
-    );
-
-const progressContainer = document.querySelector(".progress-container");
-const progressBar = document.getElementById("progressBar");
-
-const loadingSection = document.getElementById("loadingSection");
-
-const pdfPreview = document.getElementById("pdfPreview");
-
-const uploadArea = document.querySelector(".upload-area");
-
-
-let selectedContractType =
-    "Employment";
-
-
-// --------------------------------
-// SELECT CONTRACT TYPE
-// --------------------------------
-
-const typeButtons =
-    document.querySelectorAll(
-        "#types button"
-    );
-
-
-typeButtons.forEach(
-
-    function(button) {
-
-        button.addEventListener(
-
-            "click",
-
-            function() {
-
-                typeButtons.forEach(
-
-                    function(item) {
-
-                        item.classList.remove(
-                            "active"
-                        );
-
-                    }
-
-                );
-
-
-                button.classList.add(
-                    "active"
-                );
-
-
-                selectedContractType =
-                    button.dataset.type;
-
-            }
-
-        );
-
-    }
-
-);
-
-
-// --------------------------------
-// DISPLAY SELECTED FILE
-// --------------------------------
-
-fileInput.addEventListener(
-
-    "change",
-
-    function() {
-
-        const file =
-            fileInput.files[0];
-
-
-        if (!file) {
-
-            return;
-
-        }
-
-
-        fileName.textContent =
-            file.name;
-
-
-        statusText.textContent =
-            "PDF selected. Ready for analysis.";
-
-    }
-
-);
-
-
-// --------------------------------
-// ANALYZE CONTRACT
-// --------------------------------
-
-analyzeButton.addEventListener(
-
-    "click",
-
-    async function() {
-
-        const file =
-            fileInput.files[0];
-
-
-        // Check PDF
-
-        if (!file) {
-
-            statusText.textContent =
-                "Please select a PDF file.";
-
-            return;
-
-        }
-
-
-        // Check agreement
-
-        if (!agreement.checked) {
-
-            statusText.textContent =
-                "Please accept the legal notice.";
-
-            return;
-
-        }
-
-
-        // Check size
-
-        if (
-            file.size >
-            20 * 1024 * 1024
-        ) {
-
-            statusText.textContent =
-                "The PDF must be smaller than 20 MB.";
-
-            return;
-
-        }
-
-
-        // Disable button
-
-        analyzeButton.disabled =
-            true;
-
-
-        analyzeButton.textContent =
-            "Analyzing Contract...";
-
-
-        statusText.textContent =
-            "Uploading contract...";
-
-
-        // Create form data
-
-        const formData =
-            new FormData();
-
-
-        formData.append(
-
-            "file",
-
-            file
-
-        );
-
-
-        try {
-            progressContainer.style.display = "block";
-            progressBar.style.width = "0%";
-            loadingSection.style.display = "block";
-
-            const response =
-                await fetch(
-                    API_URL + "/upload",
-                    {
-                        method: "POST",
-                        body: formData
-                    }
-                );
-
-            let data = {};
-
-            try {
-                data = await response.json();
-            } catch (error) {
-                data = {};
-            }
-
-            if (!response.ok) {
-                throw new Error(
-                    data.detail ||
-                    data.message ||
-                    "Analysis failed."
-                );
-            }
-
-            if (!data.success) {
-                throw new Error(
-                    data.message ||
-                    "Analysis failed."
-                );
-            }
-
-            statusText.textContent =
-                "Extracting contract text...";
-
-            const analysis = data.analysis || {};
-
-            localStorage.setItem(
-                "pramaanGeminiResult",
-                JSON.stringify(analysis)
-            );
-
-            localStorage.setItem(
-                "pramaanContractName",
-                data.filename || file.name
-            );
-
-            if (data.text_file) {
-                localStorage.setItem(
-                    "pramaanTextFile",
-                    data.text_file
-                );
-            }
-
-            statusText.textContent =
-                "Analyzing contract with Pramaan AI...";
-
-            loadingSection.style.display = "block";
-            progressBar.style.width = "100%";
-
-            statusText.textContent =
-                "Analysis complete. Opening results...";
-
-            window.location.href = "results.html";
-
-        } catch (error) {
-            loadingSection.style.display = "none";
-
-            const message = String(error.message || "");
-            const lower = message.toLowerCase();
-
-            if (lower.includes("ocr") || lower.includes("extract") || lower.includes("text")) {
-                statusText.textContent =
-                    "Could not extract text from this document.";
-            } else if (lower.includes("ai") || lower.includes("analysis") || lower.includes("gemini")) {
-                statusText.textContent =
-                    "Contract text was extracted, but AI analysis failed. Please try again.";
-            } else {
-                statusText.textContent =
-                    "Upload failed. Please try again.";
-            }
-
-        } finally {
-            progressBar.style.width = "0%";
-            progressContainer.style.display = "none";
-
-            if (!window.location.href.endsWith("results.html")) {
-                analyzeButton.disabled = false;
-                analyzeButton.textContent = "Analyze Contract →";
-            }
-        }
-    }
-
-);
-
-
-// --------------------------------
-// DISPLAY RESULTS
-// --------------------------------
-
-function displayResults(data) {
-
-    progressBar.style.width="100%";
-
-loadingSection.style.display="none";
-
-    const results =
-        document.getElementById(
-            "results"
-        );
-
-
-    results.classList.remove(
-        "hidden"
-    );
-
-
-    document.getElementById(
-        "resultmeta"
-    ).textContent =
-
-        data.file_name
-        +
-        " • "
-        +
-        data.pages
-        +
-        " pages • "
-        +
-        data.contract_type;
-
-
-    document.getElementById(
-        "summary"
-    ).textContent =
-
-        data.summary;
-
-
-    document.getElementById(
-        "score"
-    ).textContent =
-
-        data.risk_score;
-
-
-    document.getElementById(
-        "level"
-    ).textContent =
-
-        data.risk_level;
-
-
-    // Display risks
-
-    const risksContainer =
-
-        document.getElementById(
-            "risks"
-        );
-
-
-    risksContainer.innerHTML =
-        "";
-
-
-    data.risks.forEach(
-
-        function(risk) {
-
-            const riskBox =
-
-                document.createElement(
-                    "div"
-                );
-
-
-            riskBox.className =
-                "item";
-
-
-            riskBox.innerHTML =
-
-                "<h4>"
-                +
-                risk.title
-                +
-                " — "
-                +
-                risk.severity
-                +
-                "</h4>"
-
-                +
-
-                "<p>"
-                +
-                risk.description
-                +
-                "</p>"
-
-                +
-
-                "<small>"
-
-                +
-
-                "<b>Suggestion:</b> "
-
-                +
-
-                risk.recommendation
-
-                +
-
-                "</small>";
-
-
-            risksContainer.appendChild(
-                riskBox
-            );
-
-        }
-
-    );
-
-
-    // Display obligations
-
-    const obligationsContainer =
-
-        document.getElementById(
-            "obligations"
-        );
-
-
-    obligationsContainer.innerHTML =
-        "";
-
-
-    data.obligations.forEach(
-
-        function(obligation) {
-
-            const obligationBox =
-
-                document.createElement(
-                    "div"
-                );
-
-
-            obligationBox.className =
-                "ob";
-
-
-            obligationBox.innerHTML =
-
-                "<h4>"
-                +
-                obligation.name
-                +
-                "</h4>"
-
-                +
-
-                "<p>"
-                +
-                obligation.detail
-                +
-                "</p>";
-
-
-            obligationsContainer.appendChild(
-                obligationBox
-            );
-
-        }
-
-    );
-
-
-    // Scroll to results
-
-    results.scrollIntoView({
-
-        behavior:
-        "smooth"
-
-    });
-
+const API_URL = "http://127.0.0.1:8000";
+const RESULTS_PAGE = "results.html";
+const MAX_SIZE = 20 * 1024 * 1024;
+
+const $ = id => document.getElementById(id);
+const dropZone = $("dropZone"), fileInput = $("fileInput"), cameraInput = $("cameraInput");
+const browseButton = $("browseButton"), fileStatus = $("fileStatus"), fileName = $("fileName"), fileSize = $("fileSize");
+const removeFile = $("removeFile"), analyzeButton = $("analyzeButton"), agree = $("agree");
+const processingSection = $("processingSection"), processingTitle = $("processingTitle"), processingStatus = $("processingStatus");
+const progressFill = $("progressFill"), progressPercent = $("progressPercent"), toast = $("toast");
+
+let selectedFile = null;
+let isProcessing = false;
+let allowNavigation = false;
+let timers = [];
+let redirectTimer = null;
+
+function toastMessage(message, error = false) {
+  toast.textContent = message;
+  toast.classList.toggle("error", error);
+  toast.classList.add("show");
+  clearTimeout(toastMessage.timer);
+  toastMessage.timer = setTimeout(() => toast.classList.remove("show"), 3500);
 }
 
-// const analysisPreview =
-//     document.getElementById("analysis-preview");
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
-// // Hide the sample analysis when the page opens
-// analysisPreview.style.display = "none";
+function selectFile(file) {
+  if (!file) return;
+  const isPDF = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  const isImage = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+  if (!isPDF && !isImage) return toastMessage("Please choose a PDF, JPG, PNG or WEBP file.", true);
+  if (file.size > MAX_SIZE) return toastMessage("File must be smaller than 20 MB.", true);
 
-// // Show it after a PDF is selected
-// fileInput.addEventListener("change", function () {
+  selectedFile = file;
+  fileName.textContent = file.name;
+  fileSize.textContent = formatSize(file.size);
+  $("fileIcon").textContent = isPDF ? "📄" : "🖼";
+  fileStatus.classList.add("show");
+  analyzeButton.disabled = !agree.checked;
+  toastMessage("Contract selected successfully.");
+}
 
-//     if (fileInput.files.length > 0) {
+browseButton.addEventListener("click", e => { e.preventDefault(); fileInput.click(); });
+fileInput.addEventListener("change", e => selectFile(e.target.files[0]));
+cameraInput.addEventListener("change", e => selectFile(e.target.files[0]));
+agree.addEventListener("change", () => { analyzeButton.disabled = !selectedFile || !agree.checked || isProcessing; });
 
-//         analysisPreview.style.display = "block";
+["dragover", "dragenter"].forEach(type => dropZone.addEventListener(type, e => { e.preventDefault(); dropZone.classList.add("dragover"); }));
+["dragleave", "drop"].forEach(type => dropZone.addEventListener(type, e => { e.preventDefault(); dropZone.classList.remove("dragover"); }));
+dropZone.addEventListener("drop", e => selectFile(e.dataTransfer.files[0]));
+dropZone.addEventListener("dblclick", () => cameraInput.click());
+dropZone.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
 
-//     }
-
-// });
-
-// ===========================
-// DRAG & DROP
-// ===========================
-
-uploadArea.addEventListener("dragover", function(e){
-
-    e.preventDefault();
-
-    uploadArea.classList.add("dragover");
-
+removeFile.addEventListener("click", () => {
+  if (isProcessing) return;
+  selectedFile = null;
+  fileInput.value = "";
+  cameraInput.value = "";
+  fileStatus.classList.remove("show");
+  analyzeButton.disabled = true;
 });
 
-uploadArea.addEventListener("dragleave", function(){
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function progress(value, message) {
+  const v = Math.max(0, Math.min(100, value));
+  progressFill.style.width = `${v}%`;
+  progressPercent.textContent = `${Math.round(v)}%`;
+  if (message) processingStatus.textContent = message;
+}
+function setStep(active) {
+  document.querySelectorAll(".processing-step").forEach((el, i) => {
+    el.classList.toggle("active", i === active);
+    el.classList.toggle("completed", i < active);
+  });
+}
+function showProcessing() {
+  clearTimers(); clearTimeout(redirectTimer);
+  processingSection.className = "processing-section glass show";
+  processingSection.setAttribute("aria-hidden", "false");
+  processingTitle.textContent = "Analyzing Your Contract";
+  setStep(0); progress(8, "Reading your contract...");
 
-    uploadArea.classList.remove("dragover");
+  const stages = [
+    [5000, 28, 1, "Extracting important text with OCR..."],
+    [15000, 55, 2, "Understanding contract clauses..."],
+    [30000, 80, 3, "Analyzing risks with Pramaan AI..."],
+    [50000, 91, 3, "Preparing your contract intelligence..."]
+  ];
+  stages.forEach(([delay, value, step, message]) => timers.push(setTimeout(() => {
+    if (!isProcessing) return;
+    setStep(step); progress(value, message);
+  }, delay)));
+}
 
-});
+function showSuccess() {
+  clearTimers();
+  processingSection.classList.remove("error");
+  processingSection.classList.add("show", "success");
+  processingTitle.textContent = "Analysis Complete";
+  setStep(3); progress(100, "Your contract intelligence is ready.");
+  redirectTimer = setTimeout(() => {
+    allowNavigation = true;
+    window.location.assign(RESULTS_PAGE);
+  }, 3000);
+}
 
-uploadArea.addEventListener("drop", function(e){
+function showError(message) {
+  clearTimers(); clearTimeout(redirectTimer);
+  processingSection.classList.remove("success");
+  processingSection.classList.add("show", "error");
+  processingTitle.textContent = "Analysis Failed";
+  progress(0, message);
+  document.querySelectorAll(".processing-step").forEach(x => x.classList.remove("active", "completed"));
+  isProcessing = false;
+  analyzeButton.disabled = !selectedFile || !agree.checked;
+  analyzeButton.innerHTML = "Analyze Contract with AI <span>→</span>";
+}
 
-    e.preventDefault();
+async function analyzeContract(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  if (isProcessing) return;
+  if (!selectedFile) return toastMessage("Please select a contract first.", true);
+  if (!agree.checked) return toastMessage("Please accept the legal notice first.", true);
 
-    uploadArea.classList.remove("dragover");
+  const isPDF = selectedFile.type === "application/pdf" || selectedFile.name.toLowerCase().endsWith(".pdf");
+  if (!isPDF) return toastMessage("PDF processing is currently active. JPG/PNG support is kept for the next phase.", true);
 
-    const files = e.dataTransfer.files;
+  isProcessing = true;
+  allowNavigation = false;
+  analyzeButton.disabled = true;
+  analyzeButton.textContent = "Processing...";
+  showProcessing();
 
-    if(files.length){
+  // Persist a frontend processing marker so diagnostics can distinguish a reload from normal navigation.
+  sessionStorage.setItem("pramaanProcessing", "true");
+  sessionStorage.setItem("pramaanPendingFile", selectedFile.name);
+  console.log("[PRAMAAN] UPLOAD START", selectedFile.name);
 
-        fileInput.files = files;
+  const formData = new FormData();
+  formData.append("file", selectedFile);
 
-        fileName.textContent = files[0].name;
+  try {
+    console.log("[PRAMAAN] FETCH START");
+    const response = await fetch(`${API_URL}/upload`, { method: "POST", body: formData, cache: "no-store" });
+    console.log("[PRAMAAN] FETCH RESPONSE", response.status);
+    const data = await response.json();
+    console.log("[PRAMAAN] RESPONSE JSON PARSED", data);
 
-        statusText.textContent = "PDF selected.";
-
+    if (!response.ok || !data.success || !data.analysis) {
+      throw new Error(data.detail || data.message || "No contract analysis was returned.");
     }
 
+    localStorage.setItem("pramaanGeminiResult", JSON.stringify(data.analysis));
+    localStorage.setItem("pramaanContractName", data.filename || selectedFile.name);
+    if (data.text_file) localStorage.setItem("pramaanTextFile", data.text_file);
+    sessionStorage.removeItem("pramaanProcessing");
+    sessionStorage.removeItem("pramaanPendingFile");
+
+    console.log("[PRAMAAN] LOCALSTORAGE SAVED");
+    showSuccess();
+  } catch (error) {
+    console.error("[PRAMAAN] UPLOAD ERROR", error);
+    showError(error.message || "Unable to process this contract.");
+    toastMessage(error.message || "Unable to process this contract.", true);
+  }
+}
+
+analyzeButton.addEventListener("click", analyzeContract);
+analyzeButton.addEventListener("pointerdown", e => e.stopPropagation());
+
+// Critical diagnostic/guard: if a dev server tries to reload the page while OCR is writing files,
+// prevent the unload. Normal navigation to results is explicitly allowed above.
+window.addEventListener("beforeunload", e => {
+  if (isProcessing && !allowNavigation) {
+    console.warn("[PRAMAAN] BLOCKED UNEXPECTED PAGE UNLOAD WHILE PROCESSING");
+    e.preventDefault();
+    e.returnValue = "";
+  }
 });
-// ===========================
-// PDF PREVIEW
-// ===========================
+window.addEventListener("pagehide", () => console.log("[PRAMAAN] PAGEHIDE", { isProcessing, allowNavigation }));
+window.addEventListener("pageshow", () => console.log("[PRAMAAN] PAGESHOW"));
 
-fileInput.addEventListener("change", function(){
+// Scroll reveal.
+const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+  if (entry.isIntersecting) entry.target.classList.add("visible");
+}), { threshold: .12 });
+document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
 
-    const file = fileInput.files[0];
-
-    if(!file) return;
-
-    const reader = new FileReader();
-
-    reader.onload = function(){
-
-        const typedarray = new Uint8Array(reader.result);
-
-        pdfjsLib.getDocument(typedarray).promise.then(function(pdf){
-
-            pdf.getPage(1).then(function(page){
-
-                pdfPreview.style.display="block";
-
-                const viewport = page.getViewport({scale:1});
-
-                pdfPreview.height = viewport.height;
-
-                pdfPreview.width = viewport.width;
-
-                const context = pdfPreview.getContext("2d");
-
-                page.render({
-
-                    canvasContext:context,
-
-                    viewport:viewport
-
-                });
-
-            });
-
-        });
-
-    }
-
-    reader.readAsArrayBuffer(file);
-
-});
+console.log("[PRAMAAN] ACTIVE FRONTEND BUILD: 2026-09-17");
