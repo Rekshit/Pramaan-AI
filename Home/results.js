@@ -1091,6 +1091,20 @@ function setupReplayButton() {
         "click",
         () => {
 
+            if (
+                "speechSynthesis" in window &&
+                (
+                    window.speechSynthesis.speaking ||
+                    window.speechSynthesis.pending
+                )
+            ) {
+
+                window.speechSynthesis.cancel();
+                button.textContent = "🔊 Listen";
+
+                return;
+            }
+
             speakAnalysis();
 
         }
@@ -1247,6 +1261,15 @@ function speakText(text, analysis = false) {
 
             speechStarted = true;
 
+            const button =
+                document.getElementById(
+                    "replayVoiceBtn"
+                );
+
+            if (button) {
+                button.textContent = "🔇 Stop";
+            }
+
         };
 
 
@@ -1254,6 +1277,15 @@ function speakText(text, analysis = false) {
         () => {
 
             speechStarted = false;
+
+            const button =
+                document.getElementById(
+                    "replayVoiceBtn"
+                );
+
+            if (button) {
+                button.textContent = "🔊 Listen";
+            }
 
         };
 
