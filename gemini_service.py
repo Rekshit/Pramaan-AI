@@ -10,7 +10,7 @@ from google.genai import types
 
 # ============================================================
 # PRAMAAN AI - GEMINI SERVICE
-# OCR TXT -> GEMINI -> STRUCTURED CONTRACT ANALYSIS
+# OCR TXT -> GEMINI -> STRUCTURED DOCUMENT ANALYSIS
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -23,7 +23,7 @@ ANALYSIS_DIR.mkdir(exist_ok=True)
 
 
 # ============================================================
-# LOAD ENVIRONMENT VARIABLES
+# LOAD ENVIRONMENT
 # ============================================================
 
 load_dotenv()
@@ -49,192 +49,115 @@ MODEL_NAME = "gemini-2.5-flash"
 
 # ============================================================
 # STRUCTURED OUTPUT SCHEMA
+#
+# The frontend now uses ONLY four Detail Findings boxes:
+# 1. Potential Risks
+# 2. Financial Risks
+# 3. Important Clauses
+# 4. Obligations
+#
+# Each section is limited to 3 concise items.
 # ============================================================
 
 RESULT_SCHEMA = {
     "type": "object",
-
     "properties": {
-
-        # ----------------------------------------------------
-        # SUMMARY
-        # ----------------------------------------------------
 
         "summary": {
             "type": "string",
             "description": (
-                "A concise 2-3 sentence, user-focused summary. "
-                "Explain what the user is agreeing to, the contract duration, "
-                "and the most important concern if one exists."
+                "AI executive summary in exactly 2-3 concise sentences. "
+                "Explain the document purpose, what it means for the user, "
+                "and the most important concern or action."
             )
         },
-
-        # ----------------------------------------------------
-        # RISK SCORE
-        # ----------------------------------------------------
 
         "risk_score": {
             "type": "integer",
             "description": (
-                "Overall contract risk score from 0 to 100. "
+                "Overall risk score from 0 to 100. "
                 "0-30 Low, 31-60 Medium, 61-100 High."
             )
         },
 
         "risk_level": {
             "type": "string",
-            "description": (
-                "Must be exactly one of: Low, Medium, High."
-            )
+            "description": "Must be exactly Low, Medium, or High."
         },
-
-        # ----------------------------------------------------
-        # GENERAL RISKS
-        # ----------------------------------------------------
 
         "risks": {
             "type": "array",
-            "items": {
-                "type": "string"
-            },
+            "items": {"type": "string"},
             "description": (
-                "Maximum 5 biggest overall risks. "
-                "Do not repeat detailed financial, termination, "
-                "or liability points unless they are especially important."
+                "Exactly up to 3 of the most important potential risks, "
+                "written as short, user-friendly sentences."
             )
         },
-
-        # ----------------------------------------------------
-        # OBLIGATIONS
-        # ----------------------------------------------------
-
-        "obligations": {
-            "type": "array",
-            "items": {
-                "type": "string"
-            },
-            "description": (
-                "Maximum 5 most important actions or responsibilities "
-                "the user must perform under the contract."
-            )
-        },
-
-        # ----------------------------------------------------
-        # IMPORTANT CLAUSES
-        # ----------------------------------------------------
-
-        "important_clauses": {
-            "type": "array",
-            "items": {
-                "type": "string"
-            },
-            "description": (
-                "Maximum 5 clauses worth reading carefully. "
-                "Mention section number when available. "
-                "Do not duplicate the detailed risk sections."
-            )
-        },
-
-        # ----------------------------------------------------
-        # FINANCIAL RISKS
-        # ----------------------------------------------------
 
         "financial_risks": {
             "type": "array",
-            "items": {
-                "type": "string"
-            },
+            "items": {"type": "string"},
             "description": (
-                "Maximum 4 financial concerns including fees, "
-                "penalties, taxes, late charges, refunds, "
-                "price increases or unexpected costs."
+                "Exactly up to 3 important financial concerns, if present. "
+                "Cover fees, loan amounts, interest, penalties, taxes, "
+                "charges, payment obligations, refunds, price changes, "
+                "or financial exposure. If genuinely not applicable, "
+                "return an empty array."
             )
         },
 
-        # ----------------------------------------------------
-        # TERMINATION
-        # ----------------------------------------------------
-
-        "termination_risks": {
+        "important_clauses": {
             "type": "array",
-            "items": {
-                "type": "string"
-            },
+            "items": {"type": "string"},
             "description": (
-                "Maximum 4 concerns involving termination, "
-                "cancellation, automatic renewal or post-termination duties."
+                "Exactly up to 3 important clauses, conditions, findings, "
+                "or legal/document terms the user should pay attention to. "
+                "Mention section/page/reference when available."
             )
         },
 
-        # ----------------------------------------------------
-        # LIABILITY
-        # ----------------------------------------------------
-
-        "liability_risks": {
+        "obligations": {
             "type": "array",
-            "items": {
-                "type": "string"
-            },
+            "items": {"type": "string"},
             "description": (
-                "Maximum 4 concerns involving liability caps, "
-                "damages, indemnity, warranties or responsibility for losses."
+                "Exactly up to 3 important actions, duties, restrictions, "
+                "or responsibilities the user must follow."
             )
         },
-
-        # ----------------------------------------------------
-        # DEADLINES
-        # ----------------------------------------------------
 
         "key_deadlines": {
             "type": "array",
-            "items": {
-                "type": "string"
-            },
+            "items": {"type": "string"},
             "description": (
-                "Maximum 5 important dates, deadlines, "
-                "notice periods or time limits."
+                "Up to 3 important dates, deadlines, notice periods, "
+                "payment dates, response periods, renewal dates, "
+                "or other time limits. Return an empty array if none exist."
             )
         },
 
-        # ----------------------------------------------------
-        # QUESTIONS
-        # ----------------------------------------------------
-
         "recommended_questions": {
             "type": "array",
-
             "items": {
-
                 "type": "object",
-
                 "properties": {
-
                     "question": {
                         "type": "string",
                         "description": (
-                            "A natural question a normal user would ask. "
-                            "Maximum 15 words."
+                            "A natural question a normal user would ask "
+                            "about this specific document. Maximum 15 words."
                         )
                     },
-
                     "answer": {
                         "type": "string",
                         "description": (
-                            "A direct answer based strictly on the contract. "
+                            "A concise answer based strictly on the document. "
                             "Maximum 30 words."
                         )
                     }
                 },
-
-                "required": [
-                    "question",
-                    "answer"
-                ]
+                "required": ["question", "answer"]
             },
-
-            "description": (
-                "Exactly 5 practical questions with short answers."
-            )
+            "description": "Exactly 4 practical questions with short answers."
         }
     },
 
@@ -243,11 +166,9 @@ RESULT_SCHEMA = {
         "risk_score",
         "risk_level",
         "risks",
-        "obligations",
-        "important_clauses",
         "financial_risks",
-        "termination_risks",
-        "liability_risks",
+        "important_clauses",
+        "obligations",
         "key_deadlines",
         "recommended_questions"
     ]
@@ -259,19 +180,12 @@ RESULT_SCHEMA = {
 # ============================================================
 
 def calculate_file_hash(file_path):
-    """
-    Creates SHA-256 hash of OCR text.
-
-    Same contract text -> same hash
-    Different contract -> different hash
-    """
+    """Creates SHA-256 hash of OCR text for analysis caching."""
 
     sha256 = hashlib.sha256()
 
     with open(file_path, "rb") as f:
-
         while True:
-
             chunk = f.read(1024 * 1024)
 
             if not chunk:
@@ -287,7 +201,6 @@ def calculate_file_hash(file_path):
 # ============================================================
 
 def get_analysis_path(file_hash):
-
     return ANALYSIS_DIR / f"{file_hash}.json"
 
 
@@ -303,13 +216,11 @@ def load_cached_analysis(file_hash):
         return None
 
     try:
-
         with open(
             analysis_path,
             "r",
             encoding="utf-8"
         ) as f:
-
             data = json.load(f)
 
         print("\nCached Gemini analysis found.")
@@ -319,9 +230,7 @@ def load_cached_analysis(file_hash):
         return data
 
     except Exception as e:
-
         print(f"Could not read cached analysis: {e}")
-
         return None
 
 
@@ -338,7 +247,6 @@ def save_analysis(file_hash, data):
         "w",
         encoding="utf-8"
     ) as f:
-
         json.dump(
             data,
             f,
@@ -351,7 +259,88 @@ def save_analysis(file_hash, data):
 
 
 # ============================================================
-# CONTRACT ANALYSIS
+# NORMALIZE RESULT
+# ============================================================
+
+def normalize_result(result, file_hash, text_file):
+
+    # --------------------------------------------------------
+    # Risk score
+    # --------------------------------------------------------
+
+    try:
+        score = int(result.get("risk_score", 0))
+    except (TypeError, ValueError):
+        score = 0
+
+    score = max(0, min(100, score))
+
+    result["risk_score"] = score
+
+    if score <= 30:
+        result["risk_level"] = "Low"
+    elif score <= 60:
+        result["risk_level"] = "Medium"
+    else:
+        result["risk_level"] = "High"
+
+    # --------------------------------------------------------
+    # Required text fields
+    # --------------------------------------------------------
+
+    result["summary"] = str(
+        result.get("summary", "")
+    ).strip()
+
+    # --------------------------------------------------------
+    # Four frontend Detail Findings sections
+    # --------------------------------------------------------
+
+    result["risks"] = result.get("risks", [])[:3]
+
+    result["financial_risks"] = result.get(
+        "financial_risks", []
+    )[:3]
+
+    result["important_clauses"] = result.get(
+        "important_clauses", []
+    )[:3]
+
+    result["obligations"] = result.get(
+        "obligations", []
+    )[:3]
+
+    # --------------------------------------------------------
+    # Important dates
+    # --------------------------------------------------------
+
+    result["key_deadlines"] = result.get(
+        "key_deadlines", []
+    )[:3]
+
+    # --------------------------------------------------------
+    # Exactly four AI questions
+    # --------------------------------------------------------
+
+    result["recommended_questions"] = result.get(
+        "recommended_questions", []
+    )[:4]
+
+    # --------------------------------------------------------
+    # Internal metadata
+    # --------------------------------------------------------
+
+    result["_metadata"] = {
+        "file_hash": file_hash,
+        "source_text_file": text_file.name,
+        "model": MODEL_NAME
+    }
+
+    return result
+
+
+# ============================================================
+# CONTRACT / DOCUMENT ANALYSIS
 # ============================================================
 
 def analyze_contract(text_file):
@@ -359,18 +348,16 @@ def analyze_contract(text_file):
     text_file = Path(text_file)
 
     if not text_file.exists():
-
         raise FileNotFoundError(
             f"Contract text file not found: {text_file}"
         )
 
     print("\n")
     print("=" * 70)
-    print("PRAMAAN AI - GEMINI CONTRACT ANALYSIS")
+    print("PRAMAAN AI - GEMINI DOCUMENT ANALYSIS")
     print("=" * 70)
 
     print(f"Text file: {text_file.name}")
-
 
     # ========================================================
     # HASH
@@ -379,7 +366,6 @@ def analyze_contract(text_file):
     file_hash = calculate_file_hash(text_file)
 
     print(f"Contract hash: {file_hash}")
-
 
     # ========================================================
     # CACHE CHECK
@@ -391,8 +377,9 @@ def analyze_contract(text_file):
 
         print("Using previously generated Gemini result.")
 
+        # Do not change the cached result unnecessarily.
+        # Return it directly so the existing pipeline remains stable.
         return cached_result
-
 
     # ========================================================
     # READ OCR TEXT
@@ -405,195 +392,334 @@ def analyze_contract(text_file):
         "r",
         encoding="utf-8"
     ) as f:
-
         contract_text = f.read()
 
-
-    # Remove excessive blank lines
+    # Remove excessive blank lines.
     contract_text = "\n".join(
         line.strip()
         for line in contract_text.splitlines()
         if line.strip()
     )
 
-
     if not contract_text.strip():
-
         raise ValueError(
             "OCR text file is empty. "
             "Gemini analysis cannot be performed."
         )
-
 
     print(
         f"Contract text length: "
         f"{len(contract_text)} characters"
     )
 
-
     # ========================================================
     # GEMINI PROMPT
     # ========================================================
 
     prompt = f"""
-You are Pramaan AI, an AI-powered contract intelligence assistant.
+You are Pramaan AI, an AI-powered document and contract intelligence
+assistant.
 
-Your task is to analyze the contract provided below and convert it
-into a concise, clear and useful dashboard for a normal user.
+Your task is to analyze the document provided below and create a concise,
+accurate and useful dashboard for a normal person.
 
-The user may not have legal knowledge.
+IMPORTANT:
+The document may NOT always be a traditional contract.
 
-Your job is NOT to provide a legal opinion.
+It can be, for example:
 
-Your job is to identify what the contract says, what the user must do,
-what could create risk, and what the user should pay attention to.
+1. A loan sanction/application document issued by a company or lender.
+2. A court summons, notice, or legal communication issued to a person.
+3. A land/property registry, ownership, sale, loan, mortgage, encumbrance,
+   or related property document.
+
+Therefore, FIRST understand what type of document this is and what it is
+trying to communicate or establish.
+
+Do NOT force every document into a contract structure.
 
 ============================================================
-CORE RULES
+CORE PRINCIPLES
 ============================================================
 
-1. Analyze ONLY the contract text provided.
+1. Analyze ONLY the document text supplied below.
 
 2. NEVER invent facts.
 
-3. NEVER assume a clause exists if it is not present.
+3. NEVER assume a clause, obligation, fee, date, ownership right,
+   mortgage, lien, charge, penalty, court requirement, or restriction
+   exists unless supported by the document.
 
-4. Do not use general legal knowledge as a substitute for missing
-   contract information.
+4. Do not use general legal knowledge to fill missing information.
 
-5. If the contract does not provide enough information, say:
-   "The contract does not specify this."
+5. If the document does not specify something important, say:
+   "The document does not specify this."
 
-6. Use simple language.
+6. Use simple language suitable for a normal user.
 
-7. Be concise.
+7. Be concise and practical.
 
-8. Think about the ENTIRE contract before producing the result.
+8. Understand the ENTIRE document before deciding what is important.
 
-9. Prioritize information that could materially affect the user.
+9. Prioritize facts that can materially affect the user's money,
+   rights, responsibilities, property, deadlines, or legal position.
 
-10. Do not repeat the same fact unnecessarily across sections.
+10. Do not exaggerate risk.
 
-11. Every section must have a different purpose.
+11. Do not label an ordinary requirement as a risk unless the document
+    contains something potentially unfavorable or important.
 
-12. Use exact contract facts whenever available.
+12. Do not repeat the same fact unnecessarily.
 
-13. Preserve exact amounts, percentages, dates, durations,
-    notice periods and section numbers.
+13. Preserve exact:
+    - amounts
+    - interest rates
+    - dates
+    - percentages
+    - durations
+    - notice periods
+    - reference numbers
+    - section numbers
+    - property details
+    - names of relevant parties
+    - loan terms
 
-14. Do not exaggerate risks.
-
-15. Do not label a normal contractual obligation as a risk
-    unless there is something potentially unfavorable about it.
+14. If OCR makes an important value unclear, do not confidently guess it.
 
 ============================================================
-SECTION PURPOSES
+DOCUMENT-TYPE AWARE ANALYSIS
 ============================================================
 
-SUMMARY:
-Explain:
-- What the user is agreeing to.
-- The basic duration or purpose.
-- The biggest concern, if one exists.
+The document can be any of the following or another document type.
 
-Do not waste space repeating company names or generic contract details.
+------------------------------------------------------------
+A. LOAN / SANCTION / FINANCIAL DOCUMENT
+------------------------------------------------------------
 
-RISKS:
-Show the 5 biggest overall concerns.
+Look carefully for:
 
-These should answer:
-"What could go wrong for the user?"
-
-Do not simply repeat every financial or termination clause.
-
-OBLIGATIONS:
-Show what the user must actually do.
-
-Examples:
-- Pay fees.
-- Provide information.
-- Give notice.
-- Meet deadlines.
-- Maintain compliance.
-
-IMPORTANT CLAUSES:
-Show clauses the user should read carefully.
-
-Each item should contain:
-Clause name + section number when available + why it matters.
-
-FINANCIAL RISKS:
-Focus ONLY on money.
-
-Examples:
-- Fees
+- Sanctioned loan amount
+- Disbursed amount
+- Interest rate
+- Fixed/floating rate
+- EMI or repayment amount
+- Tenure
+- Processing fees
+- Insurance
 - Taxes
+- Late-payment charges
+- Prepayment / foreclosure charges
+- Security or collateral
+- Default conditions
+- Conditions for disbursement
+- Borrower obligations
+- Guarantor obligations
+- Consequences of default
+- Important dates
+
+Do not call the sanctioned loan itself a risk.
+
+Identify actual financial or contractual concerns.
+
+------------------------------------------------------------
+B. COURT SUMMONS / NOTICE / LEGAL COMMUNICATION
+------------------------------------------------------------
+
+Do NOT treat the summons itself as a contract.
+
+Identify:
+
+- Court or authority
+- Case/reference number
+- Parties involved
+- Why the person has been summoned or notified
+- Required appearance or response
+- Date and time
+- Location
+- Documents or actions required
+- Consequences explicitly stated in the document
+- Important instructions
+- Any deadlines
+
+The goal is to help the user understand what the document says
+they need to do.
+
+Do not invent legal consequences that are not written in the document.
+
+------------------------------------------------------------
+C. LAND / PROPERTY / REGISTRY / OWNERSHIP DOCUMENT
+------------------------------------------------------------
+
+Look carefully for:
+
+- Current owner
+- Previous owner, if stated
+- Property identification
+- Survey/plot/khasra details
+- Area
+- Registration details
+- Sale/transfer information
+- Mortgage
+- Loan/security interest
+- Lien
+- Charge
+- Encumbrance
+- Restrictions
+- Pending obligations
+- Parties with rights or claims
+- Dates
+- Registration number
+- Relevant authority
+- Any indication that another party has an interest in the property
+
+If a loan, mortgage, lien, charge or encumbrance is explicitly present,
+highlight it clearly.
+
+If the document does NOT establish whether the property is free from
+encumbrances, do not claim that it is clear.
+
+Use wording such as:
+"The provided document does not establish whether the property is free
+from other claims."
+
+Do not decide legal ownership beyond what the document itself states.
+
+============================================================
+SUMMARY
+============================================================
+
+Write exactly 2-3 short sentences.
+
+The summary should answer:
+
+- What is this document?
+- What does it mean for the user?
+- What is the most important thing to notice?
+
+Make the summary useful even if the user has no legal knowledge.
+
+============================================================
+DETAIL FINDINGS
+============================================================
+
+The frontend has EXACTLY FOUR Detail Findings boxes.
+
+Generate information only for these four categories.
+
+------------------------------------------------------------
+1. POTENTIAL RISKS
+------------------------------------------------------------
+
+This answers:
+
+"What could materially go wrong or deserves caution?"
+
+Maximum 3 items.
+
+Include only genuine risks, warnings, unfavorable conditions,
+uncertainties, or important concerns supported by the document.
+
+Do not repeat financial details unless they are genuinely a risk.
+
+------------------------------------------------------------
+2. FINANCIAL RISKS
+------------------------------------------------------------
+
+This answers:
+
+"What money-related issues should the user understand?"
+
+Maximum 3 items.
+
+For financial/loan documents, consider:
+
+- Interest
+- Fees
 - Penalties
+- EMI
 - Late charges
+- Prepayment charges
 - Additional costs
-- Refund restrictions
-- Price increases
-- Payment obligations
+- Insurance
+- Taxes
+- Financial exposure
 
-TERMINATION RISKS:
-Focus ONLY on:
-- Cancellation
-- Termination
-- Automatic renewal
-- Notice periods
-- Post-termination obligations
+For property documents, consider:
 
-LIABILITY RISKS:
-Focus ONLY on:
-- Liability caps
-- Damages exclusions
-- Indemnity
-- Warranties
-- Responsibility for losses
-- Third-party claims
+- Existing loan/security interest
+- Charges or liabilities
+- Monetary obligations
+- Stated consideration or payment obligations
 
-KEY DEADLINES:
-Focus ONLY on dates and time limits.
+For a court summons, this can be empty if the document does not contain
+a meaningful financial issue.
 
-Include:
+Do NOT invent a financial risk just to fill the box.
+
+------------------------------------------------------------
+3. IMPORTANT CLAUSES
+------------------------------------------------------------
+
+This answers:
+
+"Which terms, conditions or statements deserve careful attention?"
+
+Maximum 3 items.
+
+For contracts/loan documents, mention important clauses.
+
+For summons/notices, mention important instructions or statements.
+
+For property documents, mention important ownership, transfer,
+registration, mortgage, charge or restriction information.
+
+Mention section/page/reference numbers when available.
+
+------------------------------------------------------------
+4. OBLIGATIONS
+------------------------------------------------------------
+
+This answers:
+
+"What does the user need to do, comply with, pay, attend, or provide?"
+
+Maximum 3 items.
+
+Examples:
+
+- Make payments
+- Provide documents
+- Appear before an authority
+- Respond by a date
+- Follow a condition
+- Maintain repayment requirements
+- Complete registration requirements
+
+Do not turn passive information into an obligation.
+
+============================================================
+IMPORTANT DATES
+============================================================
+
+Return a maximum of 3 important dates or time limits.
+
+Prioritize:
+
+- Payment dates
+- Court appearance dates
+- Response deadlines
 - Effective dates
-- Payment deadlines
+- Registration dates
+- Renewal dates
 - Notice periods
-- Acceptance periods
-- Renewal deadlines
+- Repayment deadlines
 - Other important time limits
 
-============================================================
-OUTPUT LENGTH
-============================================================
+Each item should be one short sentence.
 
-SUMMARY:
-Exactly 2-3 short sentences.
+If no meaningful dates exist, return an empty array.
 
-RISKS:
-Maximum 5 items.
-
-OBLIGATIONS:
-Maximum 5 items.
-
-IMPORTANT CLAUSES:
-Maximum 5 items.
-
-FINANCIAL RISKS:
-Maximum 4 items.
-
-TERMINATION RISKS:
-Maximum 4 items.
-
-LIABILITY RISKS:
-Maximum 4 items.
-
-KEY DEADLINES:
-Maximum 5 items.
-
-Each list item should normally be ONE short sentence.
-
-Avoid paragraphs inside list items.
+Never invent a date.
 
 ============================================================
 RISK SCORE
@@ -605,145 +731,230 @@ Give one overall score from 0 to 100.
 31-60 = Medium
 61-100 = High
 
-The score must reflect the actual contract risk.
+The score represents the level of caution the user should have based
+on the CONTENT OF THIS DOCUMENT.
 
-Consider factors such as:
+For contracts/loans/property documents, consider:
 
 - Financial exposure
-- Automatic renewal
-- Difficult termination
-- Long notice periods
-- Liability imbalance
-- Low liability caps
-- Broad indemnification
-- Significant penalties
 - One-sided obligations
+- Significant penalties
+- Difficult conditions
+- Existing liabilities
+- Mortgage/lien/charge
 - Unclear or missing protections
-- Significant user responsibilities
-- Unfavorable payment conditions
+- Important restrictions
+- Significant deadlines
 
-Do NOT increase the score simply because the contract is long.
+For court summons/notices:
 
-Do NOT decrease the score simply because the contract looks professional.
+Do NOT automatically give a high score simply because the document
+comes from a court.
 
-The score must be consistent with the risks identified.
+Instead, assess the practical seriousness shown by the document itself,
+including required appearance, deadlines, stated consequences, or
+other material concerns.
+
+For property documents:
+
+Do NOT automatically give a high score because a property is involved.
+
+A clearly documented ownership record is not itself a risk.
+
+If the document indicates an existing mortgage, lien, charge,
+encumbrance, or competing claim, treat that as materially important.
+
+If the document is insufficient to establish whether the property is
+free from claims, identify that uncertainty without inventing a claim.
+
+The score must be consistent with the actual findings.
 
 ============================================================
-RECOMMENDED QUESTIONS
+RECOMMENDED AI QUESTIONS
 ============================================================
 
-Generate EXACTLY 5 questions.
+Generate EXACTLY 4 questions.
 
-These questions should feel like questions a NORMAL USER would
-actually type into an AI assistant.
+These are displayed as suggested questions in the Pramaan AI interface.
 
-Good examples:
+Questions must be:
 
-"What happens if I cancel early?"
+- Natural
+- User-focused
+- Specific to THIS document
+- Easy to understand
+- Maximum 15 words
+- Preferably 8-12 words
 
-"Can the contract renew automatically?"
+Choose the four most useful questions based on the document type.
 
-"How much do I have to pay?"
+Examples for a loan:
 
-"Can the provider increase the fees?"
+"What is my total repayment amount?"
 
-"What happens if something goes wrong?"
+"What interest rate and EMI does this loan have?"
 
-Avoid overly formal questions.
+"What happens if I repay the loan early?"
 
-BAD:
-"Can the limitation of liability be renegotiated to provide
-additional protection against significant provider errors?"
+"What charges will I have to pay?"
 
-GOOD:
-"Can the liability cap be negotiated?"
+Examples for a court summons:
 
-QUESTION RULES:
+"Why have I been summoned?"
 
-- Exactly 5 questions.
-- Maximum 15 words each.
-- Prefer 8-12 words.
-- Natural conversational wording.
-- Directly relevant to this contract.
-- No complicated legal wording.
+"When and where do I need to appear?"
+
+"What documents do I need to bring?"
+
+"What deadline do I need to follow?"
+
+Examples for property documents:
+
+"Who is the current registered owner?"
+
+"Is there an existing loan or mortgage on this property?"
+
+"Are any charges or claims mentioned against the property?"
+
+"What property details are recorded in this document?"
+
+Do NOT blindly use these examples. Generate questions appropriate to
+the actual document.
 
 Each question MUST have an answer.
 
-ANSWER RULES:
+------------------------------------------------------------
+ANSWER RULES
+------------------------------------------------------------
 
-- Maximum 30 words.
-- Prefer 15-25 words.
-- Direct and specific.
-- Based ONLY on the contract.
-- Mention exact amounts, dates or sections when useful.
-- Do not say "check the contract" if the answer is available.
-- If information is unavailable, say:
-  "The contract does not specify this."
+Maximum 30 words.
+
+Prefer 15-25 words.
+
+Answer directly using ONLY the document.
+
+Mention exact amounts, dates, names, sections or references when useful.
+
+If the document does not contain the answer, say:
+
+"The document does not specify this."
+
+============================================================
+OUTPUT LENGTH
+============================================================
+
+summary:
+Exactly 2-3 short sentences.
+
+risks:
+Maximum 3 items.
+
+financial_risks:
+Maximum 3 items.
+
+important_clauses:
+Maximum 3 items.
+
+obligations:
+Maximum 3 items.
+
+key_deadlines:
+Maximum 3 items.
+
+recommended_questions:
+EXACTLY 4 items.
+
+Keep every list item concise.
+
+Normally use ONE short sentence per item.
+
+Do not create paragraphs inside list items.
 
 ============================================================
 DUPLICATION CONTROL
 ============================================================
 
-Avoid repeating the same fact in several sections.
+Each of the four Detail Findings boxes has a different purpose.
 
-For example:
+Do not copy the same fact into every section.
 
-If automatic renewal is the main termination issue:
+Example:
 
-RISKS:
-Mention the risk briefly.
+If a loan has a 3% prepayment charge:
 
-TERMINATION:
-Explain the actual renewal rule and notice period.
+Potential Risks:
+"Early repayment may result in an additional charge."
 
-KEY DEADLINES:
-Give the exact 90-day deadline.
+Financial Risks:
+"Prepayment carries a 3% charge."
 
-IMPORTANT CLAUSES:
-Identify the renewal clause.
+Important Clauses:
+"Prepayment clause in Section X sets the applicable charge."
 
-Do NOT copy the exact same sentence into all four sections.
+Do not repeat the exact same sentence.
+
+Use the most useful wording for each section.
 
 ============================================================
 FINANCIAL CALCULATIONS
 ============================================================
 
-If the contract provides enough information to calculate a total,
+If the document provides enough information to calculate a value,
 calculate it carefully.
 
 Example:
 
-Implementation fee = INR 2,40,000
-Monthly fee = INR 35,000
-12 months = INR 4,20,000
-Total = INR 6,60,000
+Loan amount = INR 5,00,000
+Monthly repayment = INR 12,000
+Number of payments = 48
 
-Never invent missing taxes, discounts or charges.
+If the document explicitly provides all necessary values, calculations
+may be performed.
 
-If taxes are unspecified, say "plus applicable taxes" rather than
-calculating them.
+Never invent missing values.
+
+Never assume taxes, fees, interest or charges that are not stated.
+
+If a calculation cannot be reliably completed, do not guess.
 
 ============================================================
-OCR TEXT HANDLING
+OCR HANDLING
 ============================================================
 
-The contract text may come from OCR.
+The source text may come from OCR.
 
 Therefore:
 
-- Ignore obvious OCR noise where the intended wording is clear.
+- Ignore obvious OCR noise when the intended wording is clear.
 - Do not invent missing words.
-- Preserve important numbers carefully.
+- Preserve numbers carefully.
 - Be especially careful with:
   - Dates
   - Amounts
+  - Interest rates
   - Percentages
   - Section numbers
+  - Case/reference numbers
+  - Property identifiers
+  - Loan amounts
   - Notice periods
-  - Contract durations
 
-If an important number is unclear because of OCR,
-do not confidently guess it.
+If an important value is unclear because of OCR, explicitly avoid
+making a confident claim about that value.
+
+============================================================
+MISSING INFORMATION
+============================================================
+
+Missing information is itself useful.
+
+If the document does not provide something necessary to answer a
+question, say so clearly.
+
+Do NOT treat every missing item as a risk.
+
+Only identify an omission as a concern when the absence materially
+affects the user's understanding or decision.
 
 ============================================================
 FORMATTING
@@ -752,6 +963,7 @@ FORMATTING
 Return ONLY the structured JSON requested by the schema.
 
 Do not include:
+
 - Markdown
 - Headings outside JSON
 - Introduction
@@ -760,76 +972,69 @@ Do not include:
 - Generic advice
 - Explanations outside JSON
 
-Inside JSON string values:
+Inside JSON string values, do not use decorative Markdown such as:
 
-DO NOT use:
 **
 *
 #
-- as decorative Markdown formatting.
+-
 
-Keep strings clean and frontend-friendly.
+Keep all strings clean and frontend-friendly.
 
 ============================================================
 FINAL QUALITY CHECK
 ============================================================
 
-Before returning the result, internally verify:
+Before returning the JSON, internally verify:
 
-1. Is every statement supported by the contract?
-2. Did I invent anything?
-3. Did I miss an important financial risk?
-4. Did I miss an important termination risk?
-5. Did I miss an important liability risk?
-6. Are the deadlines accurate?
-7. Are financial calculations correct?
-8. Are the questions natural?
-9. Are questions no longer than 15 words?
-10. Are answers no longer than 30 words?
-11. Did I avoid unnecessary repetition?
-12. Is the risk score consistent with the actual risks?
-13. Is the summary user-focused?
-14. Is the output concise enough for a website dashboard?
-
-Think deeply internally.
+1. Did I correctly understand what type of document this is?
+2. Is every statement supported by the document?
+3. Did I invent anything?
+4. Did I identify the most important user-facing risks?
+5. Did I identify genuine financial issues only?
+6. Did I identify the most important clauses/instructions?
+7. Did I identify actual user obligations?
+8. Are the important dates accurate?
+9. Are all amounts and percentages accurate?
+10. Is the risk score consistent with the findings?
+11. Are there exactly 4 recommended questions?
+12. Are all questions natural and document-specific?
+13. Are answers supported by the document?
+14. Did I avoid unnecessary repetition?
+15. Are the four Detail Findings sections concise?
+16. Are there no more than 3 items in each Detail Findings section?
+17. Are there no more than 3 important dates?
+18. Is the summary exactly 2-3 short sentences?
 
 Return ONLY the final structured JSON.
 
 ============================================================
-BEGIN CONTRACT TEXT
+BEGIN DOCUMENT TEXT
 ============================================================
 
 {contract_text}
 
 ============================================================
-END CONTRACT TEXT
+END DOCUMENT TEXT
 ============================================================
 """
-
 
     # ========================================================
     # CALL GEMINI
     # ========================================================
 
-    print("\nSending contract to Gemini...")
+    print("\nSending contract/document to Gemini...")
     print(f"Model: {MODEL_NAME}")
 
     response = client.models.generate_content(
-
         model=MODEL_NAME,
-
         contents=prompt,
-
         config=types.GenerateContentConfig(
-
             response_mime_type="application/json",
-
             response_schema=RESULT_SCHEMA,
-
             temperature=0.15
         )
     )
-
 
     # ========================================================
     # GET RESPONSE
@@ -838,21 +1043,17 @@ END CONTRACT TEXT
     response_text = response.text
 
     if not response_text:
-
         raise RuntimeError(
             "Gemini returned an empty response."
         )
 
-
     print("\nGemini response received.")
-
 
     # ========================================================
     # PARSE JSON
     # ========================================================
 
     try:
-
         result = json.loads(response_text)
 
     except json.JSONDecodeError as e:
@@ -864,91 +1065,24 @@ END CONTRACT TEXT
             f"Could not parse Gemini JSON: {e}"
         )
 
-
     # ========================================================
-    # SAFETY / QUALITY NORMALIZATION
-    # ========================================================
-
-    # Keep risk score inside valid range
-    if "risk_score" in result:
-
-        result["risk_score"] = max(
-            0,
-            min(
-                100,
-                int(result["risk_score"])
-            )
-        )
-
-
-    # Ensure risk level matches score
-    score = result.get("risk_score", 0)
-
-    if score <= 30:
-        result["risk_level"] = "Low"
-
-    elif score <= 60:
-        result["risk_level"] = "Medium"
-
-    else:
-        result["risk_level"] = "High"
-
-
-    # Limit arrays to dashboard limits
-    result["risks"] = result.get("risks", [])[:5]
-
-    result["obligations"] = result.get(
-        "obligations", []
-    )[:5]
-
-    result["important_clauses"] = result.get(
-        "important_clauses", []
-    )[:5]
-
-    result["financial_risks"] = result.get(
-        "financial_risks", []
-    )[:4]
-
-    result["termination_risks"] = result.get(
-        "termination_risks", []
-    )[:4]
-
-    result["liability_risks"] = result.get(
-        "liability_risks", []
-    )[:4]
-
-    result["key_deadlines"] = result.get(
-        "key_deadlines", []
-    )[:5]
-
-    result["recommended_questions"] = result.get(
-        "recommended_questions", []
-    )[:5]
-
-
-    # ========================================================
-    # INTERNAL METADATA
+    # NORMALIZE
     # ========================================================
 
-    result["_metadata"] = {
-
-        "file_hash": file_hash,
-
-        "source_text_file": text_file.name,
-
-        "model": MODEL_NAME
-    }
-
+    result = normalize_result(
+        result,
+        file_hash,
+        text_file
+    )
 
     # ========================================================
-    # SAVE RESULT
+    # SAVE
     # ========================================================
 
     save_analysis(
         file_hash,
         result
     )
-
 
     # ========================================================
     # FINISHED
@@ -975,23 +1109,19 @@ def ask_contract_question(
     text_file = Path(text_file)
 
     if not text_file.exists():
-
         raise FileNotFoundError(
             f"Contract text file not found: {text_file}"
         )
 
-
     question = question.strip()
 
     if not question:
-
         raise ValueError(
             "Question cannot be empty."
         )
 
-
     # ========================================================
-    # READ CONTRACT
+    # READ ORIGINAL OCR TEXT
     # ========================================================
 
     with open(
@@ -999,16 +1129,12 @@ def ask_contract_question(
         "r",
         encoding="utf-8"
     ) as f:
-
         contract_text = f.read()
 
-
     if not contract_text.strip():
-
         raise ValueError(
             "Contract text is empty."
         )
-
 
     # ========================================================
     # LOAD EXISTING ANALYSIS
@@ -1020,68 +1146,70 @@ def ask_contract_question(
 
         analysis = load_cached_analysis(file_hash)
 
-
     analysis_text = json.dumps(
         analysis if analysis else {},
         ensure_ascii=False,
         indent=2
     )
 
-
     # ========================================================
     # FOLLOW-UP PROMPT
     # ========================================================
 
     prompt = f"""
-You are Pramaan AI, a contract question-answering assistant.
+You are Pramaan AI, a document and contract question-answering assistant.
 
-The user is asking a question about the specific contract below.
+The user is asking a question about the specific document below.
 
-Answer the user's question using ONLY information contained
-in the original contract.
+The document may be a contract, loan document, court summons, notice,
+property/land document, registry, or another legal/financial document.
+
+Answer the user's exact question using ONLY information contained
+in the original document.
 
 ============================================================
 STRICT RULES
 ============================================================
 
-1. The original contract is the primary source.
+1. The original document is the primary source.
 
 2. Do not invent information.
 
-3. Do not assume missing clauses exist.
+3. Do not assume missing clauses, obligations, ownership, mortgages,
+   liens, charges, penalties, or legal consequences.
 
-4. Do not answer using general legal knowledge.
+4. Do not use general legal knowledge to fill missing information.
 
 5. Use simple language.
 
 6. Answer the exact question directly.
 
-7. Mention exact amounts, dates, percentages or sections
-   when relevant.
+7. Mention exact amounts, dates, percentages, names, reference numbers,
+   property details or sections when relevant.
 
-8. If the contract does not contain enough information,
-   clearly say:
+8. If the document does not contain enough information, clearly say:
 
-"The contract does not specify this."
+"The document does not specify this."
 
-9. Do not give a long legal explanation.
+9. Keep the answer concise and practical.
 
-10. Keep the answer concise and practical.
+10. Do not say "check the document" when the answer is available.
 
-11. Do not say "check the contract" when the answer
-    is already available.
-
-12. If there are multiple possibilities in the contract,
+11. If multiple possibilities are explicitly present in the document,
     explain them briefly.
 
+12. Be especially careful with OCR errors involving numbers and dates.
+
+13. Do not provide a legal opinion or invent legal consequences.
+
 ============================================================
-PREVIOUS AI ANALYSIS
+PREVIOUS PRAMAAN AI ANALYSIS
 ============================================================
 
 {analysis_text}
 
 ============================================================
-ORIGINAL CONTRACT
+ORIGINAL DOCUMENT
 ============================================================
 
 {contract_text}
@@ -1099,7 +1227,6 @@ ANSWER
 Give the clearest possible answer for a normal user.
 """
 
-
     # ========================================================
     # CALL GEMINI
     # ========================================================
@@ -1107,25 +1234,18 @@ Give the clearest possible answer for a normal user.
     print("\nSending follow-up question to Gemini...")
 
     response = client.models.generate_content(
-
         model=MODEL_NAME,
-
         contents=prompt,
-
         config=types.GenerateContentConfig(
-
             temperature=0.15
         )
     )
 
-
     answer = response.text
 
     if not answer:
-
         raise RuntimeError(
             "Gemini returned an empty answer."
         )
-
 
     return answer.strip()

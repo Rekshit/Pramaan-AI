@@ -1,0 +1,53 @@
+{
+    "summary": "This document is a Sanction Letter cum Key Fact Sheet for an unsecured personal loan of Rs 30133 from Oxyzo Financial Services Limited. It outlines the loan terms, including a high Annual Percentage Rate of 72.9% and various fees. The most important concern is the significant charges for delayed payments and prepayment, along with the high overall cost of the loan.",
+    "risk_score": 85,
+    "risk_level": "High",
+    "risks": [
+        "The loan has a very high Annual Percentage Rate (APR) of 72.9%, indicating a substantial cost of borrowing.",
+        "Delayed payments incur a high penal charge of 48.00% per annum on the overdue principal amount.",
+        "Prepayment or foreclosure of the loan can result in charges up to 6.00% of the outstanding principal amount plus applicable taxes."
+    ],
+    "financial_risks": [
+        "The net disbursed amount is Rs. 28000, while the sanctioned amount is Rs. 30133, due to upfront processing fees.",
+        "Total processing fees are 6.00% of the loan amount, comprising 1.0% payable to RE and 5.0% payable to a third party.",
+        "The total amount to be paid by the borrower over the loan term is Rs. 34215, including Rs. 4082 in interest and Rs. 2133 in fees."
+    ],
+    "important_clauses": [
+        "A cooling-off/look-up period of 3 days from disbursement allows exiting the loan without penalty on principal, though proportionate APR may apply (Other terms and condition, Clause 3).",
+        "The Lender can sell, transfer, assign, or securitize its rights and obligations without the borrower's consent (Clause 9.1).",
+        "In case of default, the Lender has a paramount lien and right of set-off against all borrower's monies, securities, deposits, and assets (Clause 11.1.4)."
+    ],
+    "obligations": [
+        "Repay monthly installments of Rs. 5738, commencing from 10/11/2024, for 6 months.",
+        "Maintain sufficient funds in the bank account for scheduled payments and not close the account or stop payments without prior written consent.",
+        "Bear and pay applicable stamp duty, CERSAI charges, and other statutory/regulatory charges/taxes, which are non-refundable."
+    ],
+    "key_deadlines": [
+        "The loan application and sanction date is 16/10/2024.",
+        "Repayment is scheduled to commence on 10/11/2024.",
+        "A 3-day cooling-off period is available from the date of loan disbursement to exit without penalty."
+    ],
+    "recommended_questions": [
+        {
+            "question": "What is my total repayment amount?",
+            "answer": "The total amount you will pay back is Rs. 34215, which includes the principal, interest, and fees."
+        },
+        {
+            "question": "What are the charges for late payments?",
+            "answer": "Delayed payments will incur an annualized rate of interest of 48.00% per annum (4.00% per month) on the overdue principal."
+        },
+        {
+            "question": "Can I repay the loan early without penalty?",
+            "answer": "You have a 3-day cooling-off period from disbursement to exit without penalty. After this, foreclosure charges up to 6.00% may apply."
+        },
+        {
+            "question": "What is the Annual Percentage Rate (APR) for this loan?",
+            "answer": "The Annual Percentage Rate (APR) for this unsecured personal loan is 72.9%."
+        }
+    ],
+    "_metadata": {
+        "file_hash": "d24e105e167f2b5f0bf6a6104fb932abba5dc16620358676ba6a7d6b43276b2c",
+        "source_text_file": "LOAN APPLICATION.txt",
+        "model": "gemini-2.5-flash"
+    }
+}

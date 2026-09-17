@@ -1,0 +1,53 @@
+{
+    "summary": "This document is a High Court judgment dismissing Rakesh Singh's petition against orders that struck off his defense in a commercial suit. This means Rakesh Singh cannot present his defense in the original suit for eviction and recovery of rent. The most important concern is the affirmation of the Trial Court's decision, leaving him vulnerable to an adverse judgment.",
+    "risk_score": 85,
+    "risk_level": "High",
+    "risks": [
+        "The petitioner's defense in the commercial suit for eviction and recovery of rent has been permanently struck off.",
+        "Failure to comply with court orders, including payment of costs and timely filing of documents, led to this adverse outcome.",
+        "The High Court's dismissal means there is no further recourse within this petition to reinstate the defense."
+    ],
+    "financial_risks": [
+        "The original commercial suit seeks recovery of arrears of rent amounting to \n11,66,480/- along with interest and mesne profits.",
+        "The petitioner failed to pay a cost of \n15,000/- as a condition for extending the time to file the Written Statement.",
+        "Without a defense, the petitioner faces significant financial exposure in the commercial suit."
+    ],
+    "important_clauses": [
+        "The Trial Court's order dated 13.03.2026 struck off the petitioner's defense in commercial suit CS (COMM) No. 808/2025.",
+        "The Trial Court's order dated 07.04.2026 dismissed the petitioner's application to recall the order striking off the defense.",
+        "The timelines for filing a Written Statement under Order VIII Rule 1 of the CPC, as amended by the Commercial Courts Act, 2015, are strict and mandatory (Para 12)."
+    ],
+    "obligations": [
+        "The petitioner was obligated to file the Written Statement within 30 days of summons service on 12.01.2026.",
+        "The petitioner was required to pay costs of \n15,000/- to the respondent within one week from 16.02.2026.",
+        "The petitioner was required to file the Written Statement within 15 days from 16.02.2026."
+    ],
+    "key_deadlines": [
+        "Summons in the subject suit were served upon the petitioner on 12.01.2026.",
+        "The Trial Court granted an additional 15 days from 16.02.2026 to file the Written Statement.",
+        "Costs of \n15,000/- were to be paid within one week from 16.02.2026."
+    ],
+    "recommended_questions": [
+        {
+            "question": "What is the purpose of this High Court judgment?",
+            "answer": "This judgment dismisses Rakesh Singh's petition challenging orders that struck off his defense in a commercial suit."
+        },
+        {
+            "question": "What does \"struck off the defence\" mean for me?",
+            "answer": "It means you cannot present your arguments or evidence in the original commercial suit for eviction and rent recovery."
+        },
+        {
+            "question": "What was the original commercial suit about?",
+            "answer": "It was a commercial suit for eviction and recovery of arrears of rent amounting to \n11,66,480/- plus interest and mesne profits."
+        },
+        {
+            "question": "What was the cost I failed to pay?",
+            "answer": "You failed to pay a cost of \n15,000/- to the respondent within one week from February 16, 2026."
+        }
+    ],
+    "_metadata": {
+        "file_hash": "789edacb04f648a3713dcb78127bee333d85c7a27e2c53370a4029f1cc8fd3b3",
+        "source_text_file": "SUMMONS.txt",
+        "model": "gemini-2.5-flash"
+    }
+}
