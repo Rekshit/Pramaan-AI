@@ -1,0 +1,55 @@
+{
+    "document_type": "Land Record",
+    "summary": "This document is an unofficial transcript and encumbrance verification request based on Jamabandi land records for the year 2016-2017. It details land ownership, field numbers, and existing bank mortgages or charges recorded on the property. The primary concern is verifying title and encumbrances due to multiple existing mortgages registered with various banks.",
+    "risk_score": 65,
+    "risk_level": "High",
+    "risks": [
+        "Presence of multiple bank mortgages and financial charges registered against the property.",
+        "Document is an unofficial transcript/prototype test and explicitly advises obtaining a verified certified copy from revenue authorities.",
+        "Potential incomplete or unverified encumbrance details marked with unreadable text in the original record."
+    ],
+    "financial_risks": [
+        "Multiple outstanding mortgage charges including amounts of ₹1,00,000 (PNB), ₹3,70,000 (Central Bank of India), ₹3,90,000 (PNB), and ₹18,50,000 (Union Bank of India).",
+        "Risk of unreleased bank liens affecting clear title for purchase.",
+        "Discrepancy or pending verification of total purchase price (indicated as ₹24,00,000) against encumbered debt."
+    ],
+    "important_clauses": [
+        "Disclaimer stating this is an unofficial typed transcript generated for readability and not a certified legal copy.",
+        "Instructions to independently verify entries via jamabandi.nic.in or certified revenue office copies.",
+        "Verification requirements for obtaining No Objection Certificates (NOC) and mortgage redemption records."
+    ],
+    "obligations": [
+        "Buyer/Advocate must obtain certified copies (Certified Copy) from the concerned Tehsil/Revenue Office.",
+        "Verify all encumbrances and mortgage releases directly from official state portal records.",
+        "Obtain NOCs or legal discharge papers for all listed historical bank charges prior to property acquisition."
+    ],
+    "key_deadlines": [
+        "Document Date: 15 September 2026",
+        "Jamabandi Record Period: 2016-2017",
+        "Mortgage Entry Dates: Ranging from 02-08-2009 to 02-10-2018"
+    ],
+    "recommended_questions": [
+        {
+            "question": "Is this document an officially certified revenue record?",
+            "answer": "No, it is an unofficial transcript; a certified copy must be obtained from the Tehsildar."
+        },
+        {
+            "question": "Are all prior bank mortgages fully redeemed and discharged?",
+            "answer": "The document lists active charges; formal redemption certificates and bank NOCs must be verified."
+        },
+        {
+            "question": "What is the total encumbrance amount currently registered?",
+            "answer": "Multiple entries exist totaling over ₹27,10,000 across PNB, Central Bank, and Union Bank."
+        },
+        {
+            "question": "How can the official status of these land records be verified?",
+            "answer": "Cross-check the details on jamabandi.nic.in and inspect the official mutation register at the local revenue office."
+        }
+    ],
+    "_metadata": {
+        "file_hash": "2f3ac32c43e9aef607987a7da8399f0cc402ea96149884987e5411526fb609bf",
+        "source_text_file": "Nakal Jamabandi.txt",
+        "model": "gemini-3.6-flash",
+        "retry_used": false
+    }
+}

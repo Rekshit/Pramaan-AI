@@ -1,12 +1,12 @@
-import os
+﻿import os
 import json
 import hashlib
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-
 
 # ============================================================
 # PRAMAAN AI - GEMINI SERVICE
@@ -14,154 +14,226 @@ from google.genai import types
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-
 OUTPUT_DIR = BASE_DIR / "output"
 ANALYSIS_DIR = BASE_DIR / "analysis"
-
 OUTPUT_DIR.mkdir(exist_ok=True)
 ANALYSIS_DIR.mkdir(exist_ok=True)
 
-
-# ============================================================
-# LOAD ENVIRONMENT
-# ============================================================
-
 load_dotenv()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+primary_key = os.getenv("GEMINI_API_KEY", "").strip()
+rotating_keys = [
+    key.strip()
+    for key in os.getenv("GEMINI_API_KEYS", "").split(",")
+    if key.strip()
+]
 
-if not GEMINI_API_KEY:
+API_KEYS = []
+for key in [primary_key] + rotating_keys:
+    if key and key not in API_KEYS:
+        API_KEYS.append(key)
+
+if not API_KEYS:
     raise RuntimeError(
-        "GEMINI_API_KEY not found.\n"
-        "Create a .env file and add:\n"
-        "GEMINI_API_KEY=your_key"
+        "No Gemini API key found. Add GEMINI_API_KEY to .env or optionally GEMINI_API_KEYS=key1,key2,key3."
     )
 
-
-# ============================================================
-# GEMINI CLIENT
-# ============================================================
-
-client = genai.Client(api_key=GEMINI_API_KEY)
-
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.6-flash"
+_current_key_index = 0
 
 
-# ============================================================
-# STRUCTURED OUTPUT SCHEMA
-#
-# The frontend now uses ONLY four Detail Findings boxes:
-# 1. Potential Risks
-# 2. Financial Risks
-# 3. Important Clauses
-# 4. Obligations
-#
-# Each section is limited to 3 concise items.
-# ============================================================
+def create_client(api_key):
+    if not api_key:
+        raise RuntimeError("Gemini API key is missing or empty.")
+    return genai.Client(api_key=api_key)
+
+
+def rotate_api_key():
+    global _current_key_index
+    if len(API_KEYS) <= 1:
+        return False
+    _current_key_index = (_current_key_index + 1) % len(API_KEYS)
+    print(f"[GEMINI] Rotating to API key {_current_key_index + 1}/{len(API_KEYS)}")
+    return True
+
+
+def is_key_rotation_error(exc):
+    message = str(exc).upper()
+    if any(marker in message for marker in ("429", "RESOURCE_EXHAUSTED", "RATE_LIMIT", "QUOTA")):
+        return True
+
+    for attr in ("status_code", "code"):
+        value = getattr(exc, attr, None)
+        if value is not None:
+            try:
+                if int(value) == 429:
+                    return True
+            except (TypeError, ValueError):
+                pass
+
+    return False
+
+
+def _is_temporary_service_error(exc):
+    message = str(exc).upper()
+    if any(marker in message for marker in ("503", "UNAVAILABLE", "HIGH DEMAND", "TEMPORARILY UNAVAILABLE")):
+        return True
+
+    for attr in ("status_code", "code"):
+        value = getattr(exc, attr, None)
+        if value is not None:
+            try:
+                if int(value) in (500, 502, 503, 504):
+                    return True
+            except (TypeError, ValueError):
+                pass
+
+    return False
+
+
+def _build_thinking_config():
+    try:
+        return types.ThinkingConfig(thinking_budget=0)
+    except Exception:
+        return None
+
+
+def _build_generate_config(**kwargs):
+    config_kwargs = dict(kwargs)
+    thinking_config = _build_thinking_config()
+    if thinking_config is not None:
+        config_kwargs["thinking_config"] = thinking_config
+
+    try:
+        return types.GenerateContentConfig(**config_kwargs)
+    except TypeError:
+        config_kwargs.pop("thinking_config", None)
+        return types.GenerateContentConfig(**config_kwargs)
+
+
+def _get_finish_reason(gemini_response):
+    try:
+        candidates = getattr(gemini_response, "candidates", None) or []
+        if candidates:
+            return getattr(candidates[0], "finish_reason", None)
+    except Exception:
+        pass
+    return None
+
+
+def _generate_with_key_rotation(contents, config, operation_name, max_service_attempts=3):
+    if not API_KEYS:
+        raise RuntimeError("All configured Gemini API keys are unavailable or exhausted.")
+
+    last_error = None
+    rotation_triggered = False
+
+    while True:
+        key_index = _current_key_index
+        print(f"[GEMINI] {operation_name}: using API key {key_index + 1}/{len(API_KEYS)}")
+
+        client = create_client(API_KEYS[key_index])
+        try:
+            for service_attempt in range(1, max_service_attempts + 1):
+                try:
+                    return client.models.generate_content(
+                        model=MODEL_NAME,
+                        contents=contents,
+                        config=config,
+                    )
+                except Exception as exc:
+                    last_error = exc
+                    print(f"[GEMINI] {operation_name} API error: {type(exc).__name__}: {exc}")
+
+                    if is_key_rotation_error(exc):
+                        rotation_triggered = True
+                        break
+
+                    if _is_temporary_service_error(exc) and service_attempt < max_service_attempts:
+                        wait_seconds = 2 * service_attempt
+                        print(f"[GEMINI] {operation_name} temporary service error. Retrying in {wait_seconds}s...")
+                        time.sleep(wait_seconds)
+                        continue
+
+                    raise
+        finally:
+            try:
+                client.close()
+            except Exception:
+                pass
+
+        if rotation_triggered:
+            if len(API_KEYS) <= 1:
+                raise RuntimeError(f"{operation_name} failed after trying all configured Gemini API keys.")
+            rotate_api_key()
+            rotation_triggered = False
+            continue
+
+        if last_error is not None:
+            raise RuntimeError(f"{operation_name} failed: {last_error}")
+
+        raise RuntimeError(f"{operation_name} failed without a usable Gemini response.")
+
 
 RESULT_SCHEMA = {
     "type": "object",
     "properties": {
-
+        "document_type": {
+            "type": "string",
+            "description": "Document category such as Loan Application, Court Summons, Legal Notice, Property/Land Record, Mortgage Document, Agreement, Financial Document, Government Document, or Other Official Document."
+        },
         "summary": {
             "type": "string",
-            "description": (
-                "AI executive summary in exactly 2-3 concise sentences. "
-                "Explain the document purpose, what it means for the user, "
-                "and the most important concern or action."
-            )
+            "description": "Exactly 2-3 short sentences explaining the document and the most important concern."
         },
-
         "risk_score": {
             "type": "integer",
-            "description": (
-                "Overall risk score from 0 to 100. "
-                "0-30 Low, 31-60 Medium, 61-100 High."
-            )
+            "description": "Overall practical risk score from 0 to 100. 0-30 Low, 31-60 Medium, 61-100 High."
         },
-
         "risk_level": {
             "type": "string",
-            "description": "Must be exactly Low, Medium, or High."
+            "description": "Exactly one of: Low, Medium, High."
         },
-
         "risks": {
             "type": "array",
             "items": {"type": "string"},
-            "description": (
-                "Exactly up to 3 of the most important potential risks, "
-                "written as short, user-friendly sentences."
-            )
+            "description": "Maximum 3 concise risk items."
         },
-
         "financial_risks": {
             "type": "array",
             "items": {"type": "string"},
-            "description": (
-                "Exactly up to 3 important financial concerns, if present. "
-                "Cover fees, loan amounts, interest, penalties, taxes, "
-                "charges, payment obligations, refunds, price changes, "
-                "or financial exposure. If genuinely not applicable, "
-                "return an empty array."
-            )
+            "description": "Maximum 3 concise money-related concerns."
         },
-
         "important_clauses": {
             "type": "array",
             "items": {"type": "string"},
-            "description": (
-                "Exactly up to 3 important clauses, conditions, findings, "
-                "or legal/document terms the user should pay attention to. "
-                "Mention section/page/reference when available."
-            )
+            "description": "Maximum 3 important clauses or conditions."
         },
-
         "obligations": {
             "type": "array",
             "items": {"type": "string"},
-            "description": (
-                "Exactly up to 3 important actions, duties, restrictions, "
-                "or responsibilities the user must follow."
-            )
+            "description": "Maximum 3 obligations or required actions."
         },
-
         "key_deadlines": {
             "type": "array",
             "items": {"type": "string"},
-            "description": (
-                "Up to 3 important dates, deadlines, notice periods, "
-                "payment dates, response periods, renewal dates, "
-                "or other time limits. Return an empty array if none exist."
-            )
+            "description": "Maximum 3 dates or deadlines."
         },
-
         "recommended_questions": {
             "type": "array",
             "items": {
                 "type": "object",
                 "properties": {
-                    "question": {
-                        "type": "string",
-                        "description": (
-                            "A natural question a normal user would ask "
-                            "about this specific document. Maximum 15 words."
-                        )
-                    },
-                    "answer": {
-                        "type": "string",
-                        "description": (
-                            "A concise answer based strictly on the document. "
-                            "Maximum 30 words."
-                        )
-                    }
+                    "question": {"type": "string"},
+                    "answer": {"type": "string"}
                 },
                 "required": ["question", "answer"]
             },
             "description": "Exactly 4 practical questions with short answers."
         }
     },
-
     "required": [
+        "document_type",
         "summary",
         "risk_score",
         "risk_level",
@@ -175,918 +247,392 @@ RESULT_SCHEMA = {
 }
 
 
-# ============================================================
-# FILE HASH
-# ============================================================
-
 def calculate_file_hash(file_path):
-    """Creates SHA-256 hash of OCR text for analysis caching."""
-
     sha256 = hashlib.sha256()
-
-    with open(file_path, "rb") as f:
+    with open(file_path, "rb") as handle:
         while True:
-            chunk = f.read(1024 * 1024)
-
+            chunk = handle.read(1024 * 1024)
             if not chunk:
                 break
-
             sha256.update(chunk)
-
     return sha256.hexdigest()
 
-
-# ============================================================
-# CACHE PATH
-# ============================================================
 
 def get_analysis_path(file_hash):
     return ANALYSIS_DIR / f"{file_hash}.json"
 
 
-# ============================================================
-# LOAD CACHED ANALYSIS
-# ============================================================
+def _coerce_compatible_analysis(data):
+    if not isinstance(data, dict):
+        return None
+
+    normalized = dict(data)
+
+    required_fields = [
+        "summary",
+        "risk_score",
+        "risk_level",
+        "risks",
+        "financial_risks",
+        "important_clauses",
+        "obligations",
+        "key_deadlines",
+        "recommended_questions",
+    ]
+
+    for field in required_fields:
+        if field not in normalized:
+            print(f"[GEMINI] Cached analysis rejected: missing '{field}'.")
+            return None
+
+    normalized.setdefault("document_type", "Other Official Document")
+    normalized.setdefault("risk_level", "Low")
+
+    if not isinstance(normalized.get("summary"), str) or not normalized["summary"].strip():
+        print("[GEMINI] Cached analysis rejected: summary is missing or empty.")
+        return None
+
+    questions = normalized.get("recommended_questions")
+    if not isinstance(questions, list):
+        print("[GEMINI] Cached analysis rejected: recommended_questions is not a list.")
+        return None
+
+    try:
+        score = int(normalized.get("risk_score", 0))
+        if score < 0 or score > 100:
+            print("[GEMINI] Cached analysis rejected: risk_score out of range.")
+            return None
+    except (TypeError, ValueError):
+        print("[GEMINI] Cached analysis rejected: risk_score is not numeric.")
+        return None
+
+    for key in ("risks", "financial_risks", "important_clauses", "obligations", "key_deadlines"):
+        if not isinstance(normalized.get(key), list):
+            print(f"[GEMINI] Cached analysis rejected: '{key}' is not a list.")
+            return None
+
+    if not isinstance(normalized.get("document_type"), str):
+        normalized["document_type"] = "Other Official Document"
+
+    return normalized
+
+
+def _is_valid_analysis(data):
+    return _coerce_compatible_analysis(data) is not None
+
 
 def load_cached_analysis(file_hash):
-
     analysis_path = get_analysis_path(file_hash)
-
     if not analysis_path.exists():
         return None
 
     try:
-        with open(
-            analysis_path,
-            "r",
-            encoding="utf-8"
-        ) as f:
-            data = json.load(f)
-
-        print("\nCached Gemini analysis found.")
-        print(f"Cache file: {analysis_path}")
-        print("No Gemini API call required.")
-
-        return data
-
-    except Exception as e:
-        print(f"Could not read cached analysis: {e}")
+        with open(analysis_path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except Exception as exc:
+        print(f"[GEMINI] Could not read cached analysis: {exc}")
         return None
 
+    normalized = _coerce_compatible_analysis(data)
+    if normalized is None:
+        print(f"[GEMINI] Ignoring invalid cached analysis: {analysis_path}")
+        return None
 
-# ============================================================
-# SAVE ANALYSIS
-# ============================================================
+    if normalized != data:
+        print(f"[GEMINI] Compatible older analysis format detected for: {analysis_path}")
+
+    print("\nCached Gemini analysis found.")
+    print(f"Cache file: {analysis_path}")
+    print("No Gemini API call required.")
+    return normalized
+
 
 def save_analysis(file_hash, data):
-
     analysis_path = get_analysis_path(file_hash)
+    if not _is_valid_analysis(data):
+        raise RuntimeError("Gemini returned incomplete structured analysis.")
 
-    with open(
-        analysis_path,
-        "w",
-        encoding="utf-8"
-    ) as f:
-        json.dump(
-            data,
-            f,
-            indent=4,
-            ensure_ascii=False
-        )
+    with open(analysis_path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=4, ensure_ascii=False)
 
     print("\nGemini analysis saved.")
     print(f"Saved to: {analysis_path}")
 
 
-# ============================================================
-# NORMALIZE RESULT
-# ============================================================
+def _build_analysis_prompt(document_text):
+    return f"""
+You are Pramaan AI, a document intelligence assistant.
 
-def normalize_result(result, file_hash, text_file):
+Analyze the supplied document and return compact structured JSON.
+The document may be a loan application, loan agreement, court summons,
+legal notice, property document, Jamabandi/land record, mortgage document,
+agreement, financial document, government document, official notice,
+certificate, or other legal/official document.
 
-    # --------------------------------------------------------
-    # Risk score
-    # --------------------------------------------------------
+Use the actual document type, not "contract" unless the document is truly a contract.
+
+RULES:
+1. Use ONLY the supplied OCR document.
+2. Never invent facts.
+3. If a fact is absent, use exactly: "The document does not specify this."
+4. Ignore obvious OCR noise only when the wording is clear.
+5. Explain summons/notices as what the document requires without assuming guilt.
+6. Distinguish sanctioned amount, repayment, interest, penalties, and conditions when the document is about a loan.
+7. Distinguish ownership, mortgage, charge, lien, encumbrance, and restriction only when supported by the document.
+8. Keep the response concise and reliable.
+
+OUTPUT SCHEMA:
+{{
+  "document_type": "...",
+  "summary": "2-3 sentences",
+  "risk_score": 0,
+  "risk_level": "Low",
+  "risks": [],
+  "financial_risks": [],
+  "important_clauses": [],
+  "obligations": [],
+  "key_deadlines": [],
+  "recommended_questions": [
+    {{"question": "...", "answer": "..."}},
+    {{"question": "...", "answer": "..."}},
+    {{"question": "...", "answer": "..."}},
+    {{"question": "...", "answer": "..."}}
+  ]
+}}
+
+CONSTRAINTS:
+- summary: 2-3 sentences.
+- risks: maximum 3 items.
+- financial_risks: maximum 3 items.
+- important_clauses: maximum 3 items.
+- obligations: maximum 3 items.
+- key_deadlines: maximum 3 items.
+- recommended_questions: EXACTLY 4.
+- question: maximum 15 words.
+- answer: maximum 30 words.
+- risk_score: 0-100.
+- risk_level: Low/Medium/High.
+
+DOCUMENT:
+{document_text}
+
+Return ONLY valid JSON. Do not add text before or after JSON.
+""".strip()
+
+
+def _build_emergency_analysis_prompt(document_text):
+    return f"""
+Return ONLY valid JSON matching this schema:
+{{
+  "document_type": "...",
+  "summary": "2 sentences",
+  "risk_score": 0,
+  "risk_level": "Low",
+  "risks": [],
+  "financial_risks": [],
+  "important_clauses": [],
+  "obligations": [],
+  "key_deadlines": [],
+  "recommended_questions": [
+    {{"question": "...", "answer": "..."}},
+    {{"question": "...", "answer": "..."}},
+    {{"question": "...", "answer": "..."}},
+    {{"question": "...", "answer": "..."}}
+  ]
+}}
+
+Keep it compact. Use only supported facts from the document. No invented data.
+If a fact is missing, use "The document does not specify this."
+Do not exceed 3 items in each list. Exactly 4 recommended_questions.
+Use short, concrete sentences.
+
+DOCUMENT:
+{document_text}
+
+Return only JSON.
+""".strip()
+
+
+def _extract_json_text(raw_text):
+    if raw_text is None:
+        return ""
+
+    text = str(raw_text).strip()
+    if not text:
+        return ""
+
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.lower().startswith("json"):
+            text = text[4:].lstrip()
+        text = text.strip()
+
+    return text
+
+
+def _parse_structured_response(raw_text):
+    text = _extract_json_text(raw_text)
+    if not text:
+        raise ValueError("Gemini returned an empty response.")
 
     try:
-        score = int(result.get("risk_score", 0))
+        return json.loads(text)
+    except json.JSONDecodeError:
+        start = text.find("{")
+        end = text.rfind("}")
+        if start != -1 and end > start:
+            candidate = text[start:end + 1]
+            try:
+                return json.loads(candidate)
+            except json.JSONDecodeError:
+                pass
+        raise
+
+
+def _normalize_analysis_result(data):
+    if not isinstance(data, dict):
+        raise ValueError("Gemini structured result is not a JSON object.")
+
+    normalized = dict(data)
+    normalized["document_type"] = str(normalized.get("document_type") or "Other Official Document").strip() or "Other Official Document"
+    normalized["summary"] = str(normalized.get("summary") or "").strip()
+
+    try:
+        risk_score = int(normalized.get("risk_score", 0))
     except (TypeError, ValueError):
-        score = 0
+        risk_score = 0
+    normalized["risk_score"] = max(0, min(100, risk_score))
 
-    score = max(0, min(100, score))
-
-    result["risk_score"] = score
-
-    if score <= 30:
-        result["risk_level"] = "Low"
-    elif score <= 60:
-        result["risk_level"] = "Medium"
+    if normalized["risk_score"] <= 30:
+        normalized["risk_level"] = "Low"
+    elif normalized["risk_score"] <= 60:
+        normalized["risk_level"] = "Medium"
     else:
-        result["risk_level"] = "High"
+        normalized["risk_level"] = "High"
 
-    # --------------------------------------------------------
-    # Required text fields
-    # --------------------------------------------------------
+    for key in ("risks", "financial_risks", "important_clauses", "obligations", "key_deadlines"):
+        values = normalized.get(key, []) or []
+        if not isinstance(values, list):
+            values = []
+        normalized[key] = [str(item) for item in values[:3]]
 
-    result["summary"] = str(
-        result.get("summary", "")
-    ).strip()
+    questions = normalized.get("recommended_questions", []) or []
+    if not isinstance(questions, list):
+        questions = []
 
-    # --------------------------------------------------------
-    # Four frontend Detail Findings sections
-    # --------------------------------------------------------
+    cleaned_questions = []
+    for item in questions[:4]:
+        if isinstance(item, dict):
+            question = str(item.get("question", "")).strip()
+            answer = str(item.get("answer", "")).strip()
+            if question and answer:
+                cleaned_questions.append({"question": question, "answer": answer})
+    normalized["recommended_questions"] = cleaned_questions
+    return normalized
 
-    result["risks"] = result.get("risks", [])[:3]
-
-    result["financial_risks"] = result.get(
-        "financial_risks", []
-    )[:3]
-
-    result["important_clauses"] = result.get(
-        "important_clauses", []
-    )[:3]
-
-    result["obligations"] = result.get(
-        "obligations", []
-    )[:3]
-
-    # --------------------------------------------------------
-    # Important dates
-    # --------------------------------------------------------
-
-    result["key_deadlines"] = result.get(
-        "key_deadlines", []
-    )[:3]
-
-    # --------------------------------------------------------
-    # Exactly four AI questions
-    # --------------------------------------------------------
-
-    result["recommended_questions"] = result.get(
-        "recommended_questions", []
-    )[:4]
-
-    # --------------------------------------------------------
-    # Internal metadata
-    # --------------------------------------------------------
-
-    result["_metadata"] = {
-        "file_hash": file_hash,
-        "source_text_file": text_file.name,
-        "model": MODEL_NAME
-    }
-
-    return result
-
-
-# ============================================================
-# CONTRACT / DOCUMENT ANALYSIS
-# ============================================================
 
 def analyze_contract(text_file):
-
     text_file = Path(text_file)
-
     if not text_file.exists():
-        raise FileNotFoundError(
-            f"Contract text file not found: {text_file}"
-        )
+        raise FileNotFoundError(f"Contract text file not found: {text_file}")
 
     print("\n")
     print("=" * 70)
     print("PRAMAAN AI - GEMINI DOCUMENT ANALYSIS")
     print("=" * 70)
-
     print(f"Text file: {text_file.name}")
 
-    # ========================================================
-    # HASH
-    # ========================================================
-
     file_hash = calculate_file_hash(text_file)
-
-    print(f"Contract hash: {file_hash}")
-
-    # ========================================================
-    # CACHE CHECK
-    # ========================================================
+    print(f"Document hash: {file_hash}")
 
     cached_result = load_cached_analysis(file_hash)
-
-    if cached_result:
-
+    if cached_result is not None:
         print("Using previously generated Gemini result.")
-
-        # Do not change the cached result unnecessarily.
-        # Return it directly so the existing pipeline remains stable.
         return cached_result
 
-    # ========================================================
-    # READ OCR TEXT
-    # ========================================================
+    with open(text_file, "r", encoding="utf-8") as handle:
+        document_text = handle.read()
 
-    print("\nReading OCR text...")
-
-    with open(
-        text_file,
-        "r",
-        encoding="utf-8"
-    ) as f:
-        contract_text = f.read()
-
-    # Remove excessive blank lines.
-    contract_text = "\n".join(
+    document_text = "\n".join(
         line.strip()
-        for line in contract_text.splitlines()
+        for line in document_text.splitlines()
         if line.strip()
     )
 
-    if not contract_text.strip():
-        raise ValueError(
-            "OCR text file is empty. "
-            "Gemini analysis cannot be performed."
-        )
+    if not document_text.strip():
+        raise ValueError("OCR text file is empty. Gemini analysis cannot be performed.")
 
-    print(
-        f"Contract text length: "
-        f"{len(contract_text)} characters"
-    )
+    print(f"Document text length: {len(document_text)} characters")
 
-    # ========================================================
-    # GEMINI PROMPT
-    # ========================================================
-
-    prompt = f"""
-You are Pramaan AI, an AI-powered document and contract intelligence
-assistant.
-
-Your task is to analyze the document provided below and create a concise,
-accurate and useful dashboard for a normal person.
-
-IMPORTANT:
-The document may NOT always be a traditional contract.
-
-It can be, for example:
-
-1. A loan sanction/application document issued by a company or lender.
-2. A court summons, notice, or legal communication issued to a person.
-3. A land/property registry, ownership, sale, loan, mortgage, encumbrance,
-   or related property document.
-
-Therefore, FIRST understand what type of document this is and what it is
-trying to communicate or establish.
-
-Do NOT force every document into a contract structure.
-
-============================================================
-CORE PRINCIPLES
-============================================================
-
-1. Analyze ONLY the document text supplied below.
-
-2. NEVER invent facts.
-
-3. NEVER assume a clause, obligation, fee, date, ownership right,
-   mortgage, lien, charge, penalty, court requirement, or restriction
-   exists unless supported by the document.
-
-4. Do not use general legal knowledge to fill missing information.
-
-5. If the document does not specify something important, say:
-   "The document does not specify this."
-
-6. Use simple language suitable for a normal user.
-
-7. Be concise and practical.
-
-8. Understand the ENTIRE document before deciding what is important.
-
-9. Prioritize facts that can materially affect the user's money,
-   rights, responsibilities, property, deadlines, or legal position.
-
-10. Do not exaggerate risk.
-
-11. Do not label an ordinary requirement as a risk unless the document
-    contains something potentially unfavorable or important.
-
-12. Do not repeat the same fact unnecessarily.
-
-13. Preserve exact:
-    - amounts
-    - interest rates
-    - dates
-    - percentages
-    - durations
-    - notice periods
-    - reference numbers
-    - section numbers
-    - property details
-    - names of relevant parties
-    - loan terms
-
-14. If OCR makes an important value unclear, do not confidently guess it.
-
-============================================================
-DOCUMENT-TYPE AWARE ANALYSIS
-============================================================
-
-The document can be any of the following or another document type.
-
-------------------------------------------------------------
-A. LOAN / SANCTION / FINANCIAL DOCUMENT
-------------------------------------------------------------
-
-Look carefully for:
-
-- Sanctioned loan amount
-- Disbursed amount
-- Interest rate
-- Fixed/floating rate
-- EMI or repayment amount
-- Tenure
-- Processing fees
-- Insurance
-- Taxes
-- Late-payment charges
-- Prepayment / foreclosure charges
-- Security or collateral
-- Default conditions
-- Conditions for disbursement
-- Borrower obligations
-- Guarantor obligations
-- Consequences of default
-- Important dates
-
-Do not call the sanctioned loan itself a risk.
-
-Identify actual financial or contractual concerns.
-
-------------------------------------------------------------
-B. COURT SUMMONS / NOTICE / LEGAL COMMUNICATION
-------------------------------------------------------------
-
-Do NOT treat the summons itself as a contract.
-
-Identify:
-
-- Court or authority
-- Case/reference number
-- Parties involved
-- Why the person has been summoned or notified
-- Required appearance or response
-- Date and time
-- Location
-- Documents or actions required
-- Consequences explicitly stated in the document
-- Important instructions
-- Any deadlines
-
-The goal is to help the user understand what the document says
-they need to do.
-
-Do not invent legal consequences that are not written in the document.
-
-------------------------------------------------------------
-C. LAND / PROPERTY / REGISTRY / OWNERSHIP DOCUMENT
-------------------------------------------------------------
-
-Look carefully for:
-
-- Current owner
-- Previous owner, if stated
-- Property identification
-- Survey/plot/khasra details
-- Area
-- Registration details
-- Sale/transfer information
-- Mortgage
-- Loan/security interest
-- Lien
-- Charge
-- Encumbrance
-- Restrictions
-- Pending obligations
-- Parties with rights or claims
-- Dates
-- Registration number
-- Relevant authority
-- Any indication that another party has an interest in the property
-
-If a loan, mortgage, lien, charge or encumbrance is explicitly present,
-highlight it clearly.
-
-If the document does NOT establish whether the property is free from
-encumbrances, do not claim that it is clear.
-
-Use wording such as:
-"The provided document does not establish whether the property is free
-from other claims."
-
-Do not decide legal ownership beyond what the document itself states.
-
-============================================================
-SUMMARY
-============================================================
-
-Write exactly 2-3 short sentences.
-
-The summary should answer:
-
-- What is this document?
-- What does it mean for the user?
-- What is the most important thing to notice?
-
-Make the summary useful even if the user has no legal knowledge.
-
-============================================================
-DETAIL FINDINGS
-============================================================
-
-The frontend has EXACTLY FOUR Detail Findings boxes.
-
-Generate information only for these four categories.
-
-------------------------------------------------------------
-1. POTENTIAL RISKS
-------------------------------------------------------------
-
-This answers:
-
-"What could materially go wrong or deserves caution?"
-
-Maximum 3 items.
-
-Include only genuine risks, warnings, unfavorable conditions,
-uncertainties, or important concerns supported by the document.
-
-Do not repeat financial details unless they are genuinely a risk.
-
-------------------------------------------------------------
-2. FINANCIAL RISKS
-------------------------------------------------------------
-
-This answers:
-
-"What money-related issues should the user understand?"
-
-Maximum 3 items.
-
-For financial/loan documents, consider:
-
-- Interest
-- Fees
-- Penalties
-- EMI
-- Late charges
-- Prepayment charges
-- Additional costs
-- Insurance
-- Taxes
-- Financial exposure
-
-For property documents, consider:
-
-- Existing loan/security interest
-- Charges or liabilities
-- Monetary obligations
-- Stated consideration or payment obligations
-
-For a court summons, this can be empty if the document does not contain
-a meaningful financial issue.
-
-Do NOT invent a financial risk just to fill the box.
-
-------------------------------------------------------------
-3. IMPORTANT CLAUSES
-------------------------------------------------------------
-
-This answers:
-
-"Which terms, conditions or statements deserve careful attention?"
-
-Maximum 3 items.
-
-For contracts/loan documents, mention important clauses.
-
-For summons/notices, mention important instructions or statements.
-
-For property documents, mention important ownership, transfer,
-registration, mortgage, charge or restriction information.
-
-Mention section/page/reference numbers when available.
-
-------------------------------------------------------------
-4. OBLIGATIONS
-------------------------------------------------------------
-
-This answers:
-
-"What does the user need to do, comply with, pay, attend, or provide?"
-
-Maximum 3 items.
-
-Examples:
-
-- Make payments
-- Provide documents
-- Appear before an authority
-- Respond by a date
-- Follow a condition
-- Maintain repayment requirements
-- Complete registration requirements
-
-Do not turn passive information into an obligation.
-
-============================================================
-IMPORTANT DATES
-============================================================
-
-Return a maximum of 3 important dates or time limits.
-
-Prioritize:
-
-- Payment dates
-- Court appearance dates
-- Response deadlines
-- Effective dates
-- Registration dates
-- Renewal dates
-- Notice periods
-- Repayment deadlines
-- Other important time limits
-
-Each item should be one short sentence.
-
-If no meaningful dates exist, return an empty array.
-
-Never invent a date.
-
-============================================================
-RISK SCORE
-============================================================
-
-Give one overall score from 0 to 100.
-
-0-30 = Low
-31-60 = Medium
-61-100 = High
-
-The score represents the level of caution the user should have based
-on the CONTENT OF THIS DOCUMENT.
-
-For contracts/loans/property documents, consider:
-
-- Financial exposure
-- One-sided obligations
-- Significant penalties
-- Difficult conditions
-- Existing liabilities
-- Mortgage/lien/charge
-- Unclear or missing protections
-- Important restrictions
-- Significant deadlines
-
-For court summons/notices:
-
-Do NOT automatically give a high score simply because the document
-comes from a court.
-
-Instead, assess the practical seriousness shown by the document itself,
-including required appearance, deadlines, stated consequences, or
-other material concerns.
-
-For property documents:
-
-Do NOT automatically give a high score because a property is involved.
-
-A clearly documented ownership record is not itself a risk.
-
-If the document indicates an existing mortgage, lien, charge,
-encumbrance, or competing claim, treat that as materially important.
-
-If the document is insufficient to establish whether the property is
-free from claims, identify that uncertainty without inventing a claim.
-
-The score must be consistent with the actual findings.
-
-============================================================
-RECOMMENDED AI QUESTIONS
-============================================================
-
-Generate EXACTLY 4 questions.
-
-These are displayed as suggested questions in the Pramaan AI interface.
-
-Questions must be:
-
-- Natural
-- User-focused
-- Specific to THIS document
-- Easy to understand
-- Maximum 15 words
-- Preferably 8-12 words
-
-Choose the four most useful questions based on the document type.
-
-Examples for a loan:
-
-"What is my total repayment amount?"
-
-"What interest rate and EMI does this loan have?"
-
-"What happens if I repay the loan early?"
-
-"What charges will I have to pay?"
-
-Examples for a court summons:
-
-"Why have I been summoned?"
-
-"When and where do I need to appear?"
-
-"What documents do I need to bring?"
-
-"What deadline do I need to follow?"
-
-Examples for property documents:
-
-"Who is the current registered owner?"
-
-"Is there an existing loan or mortgage on this property?"
-
-"Are any charges or claims mentioned against the property?"
-
-"What property details are recorded in this document?"
-
-Do NOT blindly use these examples. Generate questions appropriate to
-the actual document.
-
-Each question MUST have an answer.
-
-------------------------------------------------------------
-ANSWER RULES
-------------------------------------------------------------
-
-Maximum 30 words.
-
-Prefer 15-25 words.
-
-Answer directly using ONLY the document.
-
-Mention exact amounts, dates, names, sections or references when useful.
-
-If the document does not contain the answer, say:
-
-"The document does not specify this."
-
-============================================================
-OUTPUT LENGTH
-============================================================
-
-summary:
-Exactly 2-3 short sentences.
-
-risks:
-Maximum 3 items.
-
-financial_risks:
-Maximum 3 items.
-
-important_clauses:
-Maximum 3 items.
-
-obligations:
-Maximum 3 items.
-
-key_deadlines:
-Maximum 3 items.
-
-recommended_questions:
-EXACTLY 4 items.
-
-Keep every list item concise.
-
-Normally use ONE short sentence per item.
-
-Do not create paragraphs inside list items.
-
-============================================================
-DUPLICATION CONTROL
-============================================================
-
-Each of the four Detail Findings boxes has a different purpose.
-
-Do not copy the same fact into every section.
-
-Example:
-
-If a loan has a 3% prepayment charge:
-
-Potential Risks:
-"Early repayment may result in an additional charge."
-
-Financial Risks:
-"Prepayment carries a 3% charge."
-
-Important Clauses:
-"Prepayment clause in Section X sets the applicable charge."
-
-Do not repeat the exact same sentence.
-
-Use the most useful wording for each section.
-
-============================================================
-FINANCIAL CALCULATIONS
-============================================================
-
-If the document provides enough information to calculate a value,
-calculate it carefully.
-
-Example:
-
-Loan amount = INR 5,00,000
-Monthly repayment = INR 12,000
-Number of payments = 48
-
-If the document explicitly provides all necessary values, calculations
-may be performed.
-
-Never invent missing values.
-
-Never assume taxes, fees, interest or charges that are not stated.
-
-If a calculation cannot be reliably completed, do not guess.
-
-============================================================
-OCR HANDLING
-============================================================
-
-The source text may come from OCR.
-
-Therefore:
-
-- Ignore obvious OCR noise when the intended wording is clear.
-- Do not invent missing words.
-- Preserve numbers carefully.
-- Be especially careful with:
-  - Dates
-  - Amounts
-  - Interest rates
-  - Percentages
-  - Section numbers
-  - Case/reference numbers
-  - Property identifiers
-  - Loan amounts
-  - Notice periods
-
-If an important value is unclear because of OCR, explicitly avoid
-making a confident claim about that value.
-
-============================================================
-MISSING INFORMATION
-============================================================
-
-Missing information is itself useful.
-
-If the document does not provide something necessary to answer a
-question, say so clearly.
-
-Do NOT treat every missing item as a risk.
-
-Only identify an omission as a concern when the absence materially
-affects the user's understanding or decision.
-
-============================================================
-FORMATTING
-============================================================
-
-Return ONLY the structured JSON requested by the schema.
-
-Do not include:
-
-- Markdown
-- Headings outside JSON
-- Introduction
-- Conclusion
-- Legal disclaimer
-- Generic advice
-- Explanations outside JSON
-
-Inside JSON string values, do not use decorative Markdown such as:
-
-**
-*
-#
--
-
-Keep all strings clean and frontend-friendly.
-
-============================================================
-FINAL QUALITY CHECK
-============================================================
-
-Before returning the JSON, internally verify:
-
-1. Did I correctly understand what type of document this is?
-2. Is every statement supported by the document?
-3. Did I invent anything?
-4. Did I identify the most important user-facing risks?
-5. Did I identify genuine financial issues only?
-6. Did I identify the most important clauses/instructions?
-7. Did I identify actual user obligations?
-8. Are the important dates accurate?
-9. Are all amounts and percentages accurate?
-10. Is the risk score consistent with the findings?
-11. Are there exactly 4 recommended questions?
-12. Are all questions natural and document-specific?
-13. Are answers supported by the document?
-14. Did I avoid unnecessary repetition?
-15. Are the four Detail Findings sections concise?
-16. Are there no more than 3 items in each Detail Findings section?
-17. Are there no more than 3 important dates?
-18. Is the summary exactly 2-3 short sentences?
-
-Return ONLY the final structured JSON.
-
-============================================================
-BEGIN DOCUMENT TEXT
-============================================================
-
-{contract_text}
-
-============================================================
-END DOCUMENT TEXT
-============================================================
-"""
-
-    # ========================================================
-    # CALL GEMINI
-    # ========================================================
-
-    print("\nSending contract/document to Gemini...")
+    initial_prompt = _build_analysis_prompt(document_text)
+    print("\nSending document to Gemini...")
     print(f"Model: {MODEL_NAME}")
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=RESULT_SCHEMA,
-            temperature=0.15
+    try:
+        response = _generate_with_key_rotation(
+            contents=initial_prompt,
+            config=_build_generate_config(
+                response_mime_type="application/json",
+                response_schema=RESULT_SCHEMA,
+                temperature=0.15,
+                max_output_tokens=2500,
+            ),
+            operation_name="DOCUMENT ANALYSIS",
         )
-    )
+    except Exception as exc:
+        raise RuntimeError(f"Gemini document analysis failed: {exc}") from exc
 
-    # ========================================================
-    # GET RESPONSE
-    # ========================================================
-
-    response_text = response.text
+    response_text = (getattr(response, "text", "") or "").strip()
+    finish_reason = _get_finish_reason(response)
+    print(f"[GEMINI] DOCUMENT ANALYSIS finish reason: {finish_reason}")
 
     if not response_text:
-        raise RuntimeError(
-            "Gemini returned an empty response."
-        )
+        raise RuntimeError("Gemini returned an empty response.")
 
-    print("\nGemini response received.")
-
-    # ========================================================
-    # PARSE JSON
-    # ========================================================
-
+    retry_used = False
     try:
-        result = json.loads(response_text)
-
-    except json.JSONDecodeError as e:
-
-        print("\nGemini returned invalid JSON:")
+        result = _parse_structured_response(response_text)
+    except (ValueError, json.JSONDecodeError) as exc:
+        print("\nGemini returned invalid JSON or incomplete structured output.")
         print(response_text)
 
-        raise RuntimeError(
-            f"Could not parse Gemini JSON: {e}"
-        )
+        if finish_reason is not None and "MAX_TOKENS" in str(finish_reason).upper():
+            retry_used = True
+            print("[GEMINI] MAX_TOKENS detected. Retrying once with a compact emergency prompt.")
+            emergency_prompt = _build_emergency_analysis_prompt(document_text)
+            try:
+                retry_response = _generate_with_key_rotation(
+                    contents=emergency_prompt,
+                    config=_build_generate_config(
+                        response_mime_type="application/json",
+                        response_schema=RESULT_SCHEMA,
+                        temperature=0.15,
+                        max_output_tokens=1800,
+                    ),
+                    operation_name="DOCUMENT ANALYSIS EMERGENCY RETRY",
+                )
+                retry_text = (getattr(retry_response, "text", "") or "").strip()
+                print(f"[GEMINI] DOCUMENT ANALYSIS EMERGENCY RETRY finish reason: {_get_finish_reason(retry_response)}")
+                if not retry_text:
+                    raise RuntimeError("Gemini returned an empty response.")
+                result = _parse_structured_response(retry_text)
+            except Exception as retry_exc:
+                raise RuntimeError("Gemini returned incomplete structured analysis after emergency retry.") from retry_exc
+        else:
+            raise RuntimeError("Gemini returned incomplete structured analysis.") from exc
 
-    # ========================================================
-    # NORMALIZE
-    # ========================================================
+    result = _normalize_analysis_result(result)
+    if not _is_valid_analysis(result):
+        raise RuntimeError("Gemini returned incomplete structured analysis.")
 
-    result = normalize_result(
-        result,
-        file_hash,
-        text_file
-    )
+    result["_metadata"] = {
+        "file_hash": file_hash,
+        "source_text_file": text_file.name,
+        "model": MODEL_NAME,
+        "retry_used": retry_used,
+    }
 
-    # ========================================================
-    # SAVE
-    # ========================================================
-
-    save_analysis(
-        file_hash,
-        result
-    )
-
-    # ========================================================
-    # FINISHED
-    # ========================================================
+    save_analysis(file_hash, result)
 
     print("\n")
     print("=" * 70)
@@ -1096,156 +642,198 @@ END DOCUMENT TEXT
     return result
 
 
-# ============================================================
-# FOLLOW-UP QUESTION
-# ============================================================
+def _build_followup_prompt(document_text, analysis_text, question):
+    return f"""
+You are Pramaan AI answering a follow-up question about one specific document.
 
-def ask_contract_question(
-    text_file,
-    question,
-    analysis=None
-):
+Use the original OCR document as the primary source.
+Use the saved Pramaan AI analysis as supporting context.
 
-    text_file = Path(text_file)
-
-    if not text_file.exists():
-        raise FileNotFoundError(
-            f"Contract text file not found: {text_file}"
-        )
-
-    question = question.strip()
-
-    if not question:
-        raise ValueError(
-            "Question cannot be empty."
-        )
-
-    # ========================================================
-    # READ ORIGINAL OCR TEXT
-    # ========================================================
-
-    with open(
-        text_file,
-        "r",
-        encoding="utf-8"
-    ) as f:
-        contract_text = f.read()
-
-    if not contract_text.strip():
-        raise ValueError(
-            "Contract text is empty."
-        )
-
-    # ========================================================
-    # LOAD EXISTING ANALYSIS
-    # ========================================================
-
-    if analysis is None:
-
-        file_hash = calculate_file_hash(text_file)
-
-        analysis = load_cached_analysis(file_hash)
-
-    analysis_text = json.dumps(
-        analysis if analysis else {},
-        ensure_ascii=False,
-        indent=2
-    )
-
-    # ========================================================
-    # FOLLOW-UP PROMPT
-    # ========================================================
-
-    prompt = f"""
-You are Pramaan AI, a document and contract question-answering assistant.
-
-The user is asking a question about the specific document below.
-
-The document may be a contract, loan document, court summons, notice,
-property/land document, registry, or another legal/financial document.
-
-Answer the user's exact question using ONLY information contained
-in the original document.
-
-============================================================
-STRICT RULES
-============================================================
-
-1. The original document is the primary source.
-
-2. Do not invent information.
-
-3. Do not assume missing clauses, obligations, ownership, mortgages,
-   liens, charges, penalties, or legal consequences.
-
-4. Do not use general legal knowledge to fill missing information.
-
-5. Use simple language.
-
-6. Answer the exact question directly.
-
-7. Mention exact amounts, dates, percentages, names, reference numbers,
-   property details or sections when relevant.
-
-8. If the document does not contain enough information, clearly say:
-
+Do not invent facts. If the answer is not supported, say:
 "The document does not specify this."
 
-9. Keep the answer concise and practical.
+Answer the user's question directly and naturally.
+Do not return JSON, headings, chain-of-thought, or generic legal advice.
+For regular questions, answer in 2-5 complete sentences and around 150 words or less.
+For requests like "explain in detail" or "tell me this in more detail", answer in 4-8 complete sentences and under 200 words.
+Do not stop mid-sentence.
 
-10. Do not say "check the document" when the answer is available.
-
-11. If multiple possibilities are explicitly present in the document,
-    explain them briefly.
-
-12. Be especially careful with OCR errors involving numbers and dates.
-
-13. Do not provide a legal opinion or invent legal consequences.
-
-============================================================
-PREVIOUS PRAMAAN AI ANALYSIS
-============================================================
-
+PREVIOUS PRAMAAN AI ANALYSIS:
 {analysis_text}
 
-============================================================
-ORIGINAL DOCUMENT
-============================================================
+ORIGINAL OCR DOCUMENT:
+{document_text}
 
-{contract_text}
-
-============================================================
-USER QUESTION
-============================================================
-
+USER QUESTION:
 {question}
 
-============================================================
-ANSWER
-============================================================
+FINAL ANSWER:
+""".strip()
 
-Give the clearest possible answer for a normal user.
-"""
 
-    # ========================================================
-    # CALL GEMINI
-    # ========================================================
+def _looks_like_json(text):
+    stripped = text.strip()
+    if not stripped:
+        return False
+    return stripped.startswith("{") or stripped.startswith("[") or stripped.startswith('"')
 
-    print("\nSending follow-up question to Gemini...")
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            temperature=0.15
+def ask_contract_question(text_file, question, analysis=None):
+    total_start = time.perf_counter()
+
+    text_file = Path(text_file)
+    if not text_file.exists():
+        raise FileNotFoundError(f"Contract text file not found: {text_file}")
+
+    question = question.strip()
+    if not question:
+        raise ValueError("Question cannot be empty.")
+
+    print("\n")
+    print("=" * 70)
+    print("PRAMAAN AI - GEMINI FOLLOW-UP QUESTION")
+    print("=" * 70)
+    print(f"Document: {text_file.name}")
+    print(f"Question: {question}")
+
+    read_start = time.perf_counter()
+    with open(text_file, "r", encoding="utf-8") as handle:
+        document_text = handle.read()
+    read_time = time.perf_counter() - read_start
+
+    print(f"[ASK] OCR text loaded in {read_time:.3f}s (disk)")
+    print(f"[ASK] OCR text length: {len(document_text):,} characters")
+
+    if not document_text.strip():
+        raise ValueError("Contract text is empty.")
+
+    analysis_start = time.perf_counter()
+    if analysis is None:
+        file_hash = calculate_file_hash(text_file)
+        analysis = load_cached_analysis(file_hash)
+    if analysis is None:
+        analysis = {}
+    analysis_text = json.dumps(analysis, ensure_ascii=False, separators=(",", ":"))
+    analysis_time = time.perf_counter() - analysis_start
+
+    print("[ASK] Previous Gemini analysis loaded and WILL be sent.")
+    print(f"[ASK] Analysis preparation: {analysis_time:.3f}s")
+    print(f"[ASK] Analysis JSON size: {len(analysis_text):,} characters")
+
+    prompt_start = time.perf_counter()
+    prompt = _build_followup_prompt(document_text, analysis_text, question)
+    prompt_time = time.perf_counter() - prompt_start
+
+    print(f"[ASK] Prompt prepared in {prompt_time:.3f}s")
+    print(f"[ASK] Total prompt size: {len(prompt):,} characters")
+    print("[ASK] Previous analysis JSON: SENT")
+    print("[ASK] OCR document: SENT")
+    print("[ASK] Sending request to Gemini...")
+
+    api_start = time.perf_counter()
+    response = None
+    last_error = None
+    max_service_attempts = 3
+
+    for attempt in range(1, max_service_attempts + 1):
+        try:
+            response = _generate_with_key_rotation(
+                contents=prompt,
+                config=_build_generate_config(
+                    temperature=0.1,
+                    max_output_tokens=1100,
+                    response_mime_type="text/plain",
+                ),
+                operation_name=f"FOLLOW-UP ATTEMPT {attempt}",
+            )
+            break
+        except Exception as exc:
+            last_error = exc
+            message = str(exc).upper()
+            if ("503" in message or "UNAVAILABLE" in message or "HIGH DEMAND" in message) and attempt < max_service_attempts:
+                wait_seconds = 2 * attempt
+                print(f"[ASK] Gemini temporarily unavailable. Retrying in {wait_seconds}s...")
+                time.sleep(wait_seconds)
+                continue
+            raise
+
+    if response is None:
+        raise RuntimeError(f"Gemini follow-up failed: {last_error}")
+
+    api_time = time.perf_counter() - api_start
+    finish_reason = _get_finish_reason(response)
+    print(f"[ASK] Gemini finish reason: {finish_reason}")
+
+    response_text = (getattr(response, "text", "") or "").strip()
+    if not response_text:
+        raise RuntimeError("Gemini returned an empty follow-up answer.")
+
+    retry_used = False
+    max_tokens_triggered = finish_reason is not None and "MAX_TOKENS" in str(finish_reason).upper()
+    if max_tokens_triggered:
+        retry_used = True
+        print("[ASK] MAX_TOKENS received; requesting one concise completion retry...")
+
+        retry_prompt = _build_followup_prompt(
+            document_text,
+            analysis_text,
+            question + "\nComplete the answer naturally. Do not stop mid-sentence."
         )
-    )
 
-    answer = response.text
-
-    if not answer:
-        raise RuntimeError(
-            "Gemini returned an empty answer."
+        retry_start = time.perf_counter()
+        retry_response = _generate_with_key_rotation(
+            contents=retry_prompt,
+            config=_build_generate_config(
+                temperature=0.05,
+                max_output_tokens=1100,
+                response_mime_type="text/plain",
+            ),
+            operation_name="FOLLOW-UP COMPLETION RETRY",
         )
+        retry_time = time.perf_counter() - retry_start
+        api_time += retry_time
 
-    return answer.strip()
+        retry_finish_reason = _get_finish_reason(retry_response)
+        print(f"[ASK] Gemini completion retry finish reason: {retry_finish_reason}")
+
+        retry_text = (getattr(retry_response, "text", "") or "").strip()
+        if retry_text:
+            response_text = retry_text
+
+        if retry_finish_reason is not None and "MAX_TOKENS" in str(retry_finish_reason).upper():
+            print("[ASK] Retry also reached MAX_TOKENS. Returning the best available text.")
+
+    if _looks_like_json(response_text):
+        raise RuntimeError("Gemini returned JSON instead of a natural-language follow-up answer.")
+
+    if response_text and response_text[-1] not in ".!?\n" and len(response_text) > 120:
+        if max_tokens_triggered:
+            raise RuntimeError("Gemini follow-up response appears to have been cut off mid-sentence.")
+
+    total_time = time.perf_counter() - total_start
+    other_time = max(0.0, total_time - read_time - analysis_time - prompt_time - api_time)
+
+    print("\n")
+    print("-" * 70)
+    print("FOLLOW-UP PERFORMANCE")
+    print("-" * 70)
+    print(f"OCR text read/cache : {read_time:.3f}s")
+    print(f"Analysis preparation : {analysis_time:.3f}s")
+    print(f"Prompt preparation   : {prompt_time:.3f}s")
+    print(f"Gemini API           : {api_time:.3f}s")
+    print(f"Other processing     : {other_time:.3f}s")
+    print(f"TOTAL                : {total_time:.3f}s")
+    print(f"Prompt size          : {len(prompt):,} characters")
+    print(f"Analysis size        : {len(analysis_text):,} characters")
+    print(f"Answer length        : {len(response_text)} characters")
+    print("Previous analysis    : SENT")
+    print("OCR document         : SENT")
+    print(f"Completion retry     : {'YES' if retry_used else 'NO'}")
+    print("-" * 70)
+    print(f"[ASK] Answer preview: {response_text[:200]}")
+
+    return response_text
+
+
+def ask_document_question(text_file, question, analysis=None):
+    return ask_contract_question(text_file, question, analysis)
